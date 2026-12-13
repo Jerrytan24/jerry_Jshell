@@ -3,83 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JShell 微信公众号爆款科技风排版（全选 Ctrl+A 复制即可粘贴进公众号后台）</title>
+  <title>JShell 微信公众号图文排版预览（含全套实机高清功能截图）</title>
 </head>
 <body style="margin:0;padding:28px 12px;background:#060911;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;">
 
-  <!-- 公众号外层主容器：所有样式均为微信编辑器兼容的内联 CSS，打开页面后 Ctrl+A 全选复制，直接粘贴到公众号图文后台 -->
+  <!-- 公众号外层主容器：所有样式均为内联 CSS，在浏览器打开预览后可 Ctrl+A 全选复制粘贴到公众号编辑器；所有配图均按顺序存放在 docs/images/ 目录 -->
   <section style="max-width:680px;margin:0 auto;background:#0b101b;color:#e2e8f0;border-radius:18px;overflow:hidden;border:1px solid #1e2d45;box-shadow:0 28px 70px rgba(0,0,0,0.65);line-height:1.85;font-size:15px;letter-spacing:0.2px;">
 
-    <!-- ================= 顶部炫酷深空 Hero 卡片 ================= -->
-    <section style="padding:38px 26px 32px;background:linear-gradient(145deg,#091124 0%,#102042 48%,#0a3d5c 100%);border-bottom:1px solid #1d3a5f;text-align:center;">
-      <section style="display:inline-block;padding:4px 14px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-size:11.5px;font-weight:700;letter-spacing:1.8px;margin-bottom:16px;">
+    <!-- ================= 顶部 2.35:1 炫酷封面头图 ================= -->
+    <section style="background:#070b14;border-bottom:1px solid #1d3a5f;">
+      <img src="./images/00-cover-banner.png" alt="JShell 运维工作台封面图" style="display:block;width:100%;height:auto;border:0;" />
+    </section>
+
+    <!-- 标题与核心标签头部 -->
+    <section style="padding:28px 26px 24px;background:linear-gradient(180deg,#0f1c36 0%,#0b101b 100%);border-bottom:1px solid #1a273d;text-align:center;">
+      <section style="display:inline-block;padding:4px 14px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-size:11.5px;font-weight:700;letter-spacing:1.6px;margin-bottom:14px;">
         OPEN SOURCE · ALL-IN-ONE WORKBENCH
       </section>
 
-      <h1 style="margin:0 0 14px;font-size:24px;line-height:1.4;font-weight:800;color:#ffffff;letter-spacing:0.4px;">
+      <h1 style="margin:0 0 12px;font-size:23px;line-height:1.42;font-weight:800;color:#ffffff;letter-spacing:0.3px;">
         告别“运维四件套”来回切换！<br/>
         我打造了一款集成 <span style="color:#38bdf8;">Xshell + Xftp + Navicat</span><br/>
-        的纯深色全能终端 <span style="color:#34d399;">JShell</span>
+        的纯深色全能神器 <span style="color:#34d399;">JShell</span>
       </h1>
 
-      <p style="margin:0 auto 22px;max-width:560px;font-size:13.5px;color:#cbd5e1;line-height:1.75;">
-        基于开源 electerm 成熟 SSH/SFTP 内核重构 · 亚毫秒级敲击响应（p50 = 0.61ms）<br/>
+      <p style="margin:0 auto 16px;max-width:560px;font-size:13.5px;color:#94a3b8;line-height:1.75;">
+        基于开源 electerm 成熟 SSH/SFTP 内核重构 · 实测 0.61ms 亚毫秒终端响应<br/>
         一口打通 12 大主流与国产信创数据库 · Windows MSI 安装包 + GitHub 自动同步更新
       </p>
 
-      <!-- 纯 HTML/CSS 绘制的炫酷终端窗口视觉模拟图（微信编辑器 100% 兼容不丢样式） -->
-      <section style="margin:0 auto 20px;max-width:590px;border-radius:12px;overflow:hidden;border:1px solid rgba(96,165,250,0.35);background:#0d1117;text-align:left;box-shadow:0 16px 40px rgba(0,0,0,0.5);">
-        <!-- 窗口标题栏 -->
-        <section style="padding:8px 12px;background:#111827;border-bottom:1px solid #1f2937;font-size:11.5px;color:#94a3b8;">
-          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;margin-right:5px;"></span>
-          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:5px;"></span>
-          <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#10b981;margin-right:12px;"></span>
-          <span style="display:inline-block;padding:2px 9px;border-radius:5px;background:#1e293b;color:#38bdf8;font-weight:700;margin-right:6px;">● prod-k8s-01 (SSH)</span>
-          <span style="display:inline-block;padding:2px 9px;border-radius:5px;background:#0f172a;color:#fbbf24;margin-right:6px;">● 达梦 DM8 核心库</span>
-          <span style="display:inline-block;padding:2px 9px;border-radius:5px;background:#0f172a;color:#f87171;">● Redis Cluster</span>
-        </section>
-        <!-- 模拟工作区 -->
-        <table style="width:100%;border-collapse:collapse;">
-          <tr>
-            <td style="width:28%;vertical-align:top;padding:12px 10px;background:#0f1520;border-right:1px solid #1e293b;font-size:11px;color:#94a3b8;line-height:1.9;">
-              <div style="color:#60a5fa;font-weight:700;margin-bottom:4px;">▸ 生产主机集群</div>
-              <div style="padding-left:8px;color:#e2e8f0;">● prod-k8s-01</div>
-              <div style="padding-left:8px;">○ gateway-nginx</div>
-              <div style="color:#34d399;font-weight:700;margin:8px 0 4px;">▸ 数据库引擎 (12)</div>
-              <div style="padding-left:8px;">MySQL / OceanBase</div>
-              <div style="padding-left:8px;">达梦 DM8 / 人大金仓</div>
-              <div style="padding-left:8px;">Oracle / DB2 / Redis</div>
-            </td>
-            <td style="width:72%;vertical-align:top;padding:12px 14px;background:#0d1117;font-family:Consolas,'Courier New',monospace;font-size:11.5px;line-height:1.75;color:#cbd5e1;">
-              <div style="margin-bottom:6px;font-size:11px;">
-                <span style="padding:1px 7px;border-radius:4px;background:rgba(16,185,129,0.16);color:#34d399;margin-right:6px;">RTT 0.6ms</span>
-                <span style="padding:1px 7px;border-radius:4px;background:rgba(56,189,248,0.16);color:#38bdf8;margin-right:6px;">WebGL2 GPU</span>
-                <span style="padding:1px 7px;border-radius:4px;background:rgba(168,85,247,0.18);color:#c084fc;">分屏 SFTP</span>
-              </div>
-              <div><span style="color:#34d399;">root@prod-k8s-01</span>:<span style="color:#60a5fa;">~/deploy</span># cd release_<span style="background:#1e3a5f;color:#7dd3fc;padding:0 3px;">[Tab]</span></div>
-              <div style="color:#94a3b8;">release_v2.4.0/ &nbsp; release_scripts/</div>
-              <div><span style="color:#34d399;">root@prod-k8s-01</span>:<span style="color:#60a5fa;">~/deploy</span># docker ps --format "table {{.Names}}"</div>
-              <div style="color:#7dd3fc;">api-gateway &nbsp;&nbsp; order-svc &nbsp;&nbsp; oceanbase-proxy</div>
-              <div style="margin-top:8px;padding:6px 8px;border-radius:6px;background:#111b2b;border:1px solid #1e334d;font-size:10.5px;color:#93c5fd;">
-                ▲ SFTP 独立通道传输中：app-bundle.tar.gz &nbsp;·&nbsp; <strong style="color:#34d399;">84.2 MB/s (96%)</strong>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </section>
-
-      <section style="display:inline-block;padding:7px 16px;border-radius:10px;background:rgba(13,17,23,0.78);border:1px solid rgba(56,189,248,0.4);font-family:Consolas,'Courier New',monospace;font-size:12.5px;color:#7dd3fc;">
+      <section style="display:inline-block;padding:7px 16px;border-radius:10px;background:rgba(13,17,23,0.85);border:1px solid rgba(56,189,248,0.4);font-family:Consolas,'Courier New',monospace;font-size:12.5px;color:#7dd3fc;">
         ★ GitHub 开源：github.com/Jerrytan24/jerry_Jshell
       </section>
     </section>
 
     <!-- ================= 正文内容区 ================= -->
-    <section style="padding:30px 24px 36px;">
+    <section style="padding:28px 24px 36px;">
 
       <!-- 卷首导语 -->
-      <section style="padding:18px 20px;border-radius:12px;background:linear-gradient(135deg,#111a2c 0%,#131f36 100%);border-left:4px solid #38bdf8;margin-bottom:30px;">
+      <section style="padding:18px 20px;border-radius:12px;background:linear-gradient(135deg,#111a2c 0%,#131f36 100%);border-left:4px solid #38bdf8;margin-bottom:26px;">
         <p style="margin:0 0 10px;color:#e2e8f0;font-size:14.5px;">
-          如果你是一名后端开发、架构师或运维工程师，打开电脑后的第一件事大概率是依次启动“<strong style="color:#38bdf8;">经典四件套</strong>”：
+          如果你是一名后端开发、架构师或运维工程师，每天打开电脑后的第一件事大概率是依次启动“<strong style="color:#38bdf8;">经典四件套</strong>”：
         </p>
         <p style="margin:0;color:#94a3b8;font-size:13.5px;line-height:1.8;">
           ① 连 Linux 敲命令开 <strong style="color:#e2e8f0;">Xshell</strong>；② 传日志改配置开 <strong style="color:#e2e8f0;">Xftp</strong>；③ 查 MySQL / Oracle / 达梦 / 人大金仓开 <strong style="color:#e2e8f0;">Navicat</strong>；④ 看线上缓存键和 TTL 还得再开一个 <strong style="color:#e2e8f0;">Redis 客户端</strong>。
@@ -109,59 +73,67 @@
       </table>
 
       <!-- ================= 01 章节 ================= -->
-      <section style="margin-bottom:32px;">
+      <section style="margin-bottom:34px;">
         <section style="margin-bottom:14px;">
           <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">01</span>
           <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">为什么我要基于 electerm 重造 JShell？</span>
         </section>
 
         <p style="margin:0 0 12px;color:#cbd5e1;">
-          窗口切来切去心智割裂、商业软件版权受限且动辄弹出付费提醒、界面还停留在十年前的配色……更头疼的是，如今政企和金融项目里越来越多<strong style="color:#fbbf24;">国产信创与分布式数据库</strong>（达梦 DM8、人大金仓、OceanBase、TDSQL），动辄要装几十兆的 C++ 客户端驱动、折腾环境变量，换台电脑又得重配一遍。
+          窗口切来切去心智割裂、商业软件版权受限且动辄弹出付费提醒、界面停留在十年前的陈旧配色……更头疼的是，如今政企和金融项目里越来越多<strong style="color:#fbbf24;">国产信创与分布式数据库</strong>（达梦 DM8、人大金仓、OceanBase、TDSQL），动辄要装几十兆的 C++ 驱动、折腾环境变量，换台电脑又得重配一遍。
         </p>
 
-        <p style="margin:0 0 12px;color:#cbd5e1;">
-          其实开源界早有口碑极佳的 <strong style="color:#60a5fa;">electerm</strong>（MIT 开源协议）。它在 SSH2 协议协商、老旧设备加密算法回退、多跳跳板机与独立通道 SFTP 传输上久经实战考验。但 electerm 为了追求“大而全”，把串口、Telnet、RDP、VNC、Spice、AI 助手等全部塞进了同一个壳子里，对日常只需要「<strong style="color:#38bdf8;">SSH + SFTP + 数据库</strong>」的工程师而言显得过于沉重。
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          开源界早有口碑极佳的 <strong style="color:#60a5fa;">electerm</strong>（MIT 开源协议），它在 SSH2 协议协商、老旧设备加密算法回退、多跳跳板机与独立通道 SFTP 上久经考验。但 electerm 为了追求“大而全”，集成了串口、Telnet、RDP、VNC、Spice 等大量日常用不到的模块。于是我选择「<strong style="color:#ffffff;">精准汲取成熟内核 + 极致做减法 + 深度补强数据库</strong>」，用 Electron + React 19 + TypeScript 打造出纯深色极简工作台 <strong style="color:#34d399;">JShell</strong>：
         </p>
 
-        <p style="margin:0;color:#cbd5e1;">
-          于是我下定决心走一条「<strong style="color:#ffffff;">汲取成熟内核 + 极致做减法 + 深度补强数据库</strong>」的二开路线：只吸收 electerm 最精华的 SSH/SFTP 稳定内核，砍掉全部冗余模块，基于 <strong style="color:#7dd3fc;">Electron + React 19 + TypeScript</strong> 从零打磨了一套干净、克制、零广告的纯深色工作台，并把 Navicat 级的 12 引擎数据库管理无缝融合进同一个窗口——这就是今天开源发布的 <strong style="color:#34d399;">JShell</strong>。
+        <!-- 配图 1：极简深色主页 -->
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/01-home-workbench.png" alt="JShell 极简深色远程运维工作台主页" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 1：JShell 极简深色主页 —— 左侧双视图目录树、SSH 快速直连、最近访问主机与国产数据库卡片一览
         </p>
       </section>
 
       <!-- ================= 02 章节 ================= -->
-      <section style="margin-bottom:32px;">
+      <section style="margin-bottom:34px;">
         <section style="margin-bottom:14px;">
           <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">02</span>
           <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">死磕手感：把 Electron 终端打磨到 Xshell 级毫秒响应</span>
         </section>
 
         <p style="margin:0 0 14px;color:#cbd5e1;">
-          很多老运维之所以死守 Xshell，核心就两个字：<strong style="color:#ffffff;">跟手</strong>。在远程虚机里敲一句 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;">cd test</code> 再顺手按一下 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;">Tab</code> 补全，只要画面慢半拍或者焦点跑偏，手感瞬间崩盘。
-        </p>
-
-        <p style="margin:0 0 14px;color:#cbd5e1;">
-          在打磨 JShell 时，我们对 SSH 终端从内核 Socket 到屏幕渲染做了 <strong style="color:#38bdf8;">4 层硬核调优</strong>，彻底撕掉“Electron 终端慢”的标签：
+          很多老运维之所以死守 Xshell，核心就两个字：<strong style="color:#ffffff;">跟手</strong>。在远程虚机里敲一句 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;">cd test</code> 再顺手按一下 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;">Tab</code> 补全，只要画面慢半拍或者焦点跑偏，手感瞬间崩盘。JShell 对 SSH 全链路做了 <strong style="color:#38bdf8;">4 层硬核调优</strong>：
         </p>
 
         <!-- 4 层硬核优化卡片 -->
         <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;margin-bottom:16px;">
           <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
             <strong style="color:#38bdf8;">⚡ 1. 内核级 TCP_NODELAY + 零定时直通管线</strong><br/>
-            <span style="color:#94a3b8;font-size:13.5px;">在 TCP 握手前直接开启内核级 <code style="color:#93c5fd;">noDelay: true</code> 禁用 Nagle 攒包；更关键的是，我们彻底清除了交互路径上常见的 <code style="color:#93c5fd;">setTimeout</code> 合并（在 Windows 上它会触发 15.6ms 系统时钟抖动！）。所有 8KB 以内的交互回显走 <strong>0ms 同步直发通道</strong>；遇到 <code style="color:#93c5fd;">cat</code> 大日志刷屏才自动切换 <code style="color:#93c5fd;">setImmediate</code> 突发合并与 256KB 水位流控，随时 <code style="color:#93c5fd;">Ctrl+C</code> 瞬时打断。</span>
+            <span style="color:#94a3b8;font-size:13.5px;">建连阶段即由底层 Socket 强制开启 <code style="color:#93c5fd;">noDelay: true</code> 禁用 Nagle 攒包，彻底移除交互路径上触发 Windows 15.6ms 时钟抖动的定时器合并。所有 8KB 以内交互回显 <strong>0ms 同步直发</strong>；大日志刷屏自动切换 256KB 水位流控，<code style="color:#93c5fd;">Ctrl+C</code> 瞬时打断。</span>
           </p>
           <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
             <strong style="color:#34d399;">🎮 2. WebGL2 GPU 硬件加速渲染</strong><br/>
-            <span style="color:#94a3b8;font-size:13.5px;">接入 <code style="color:#93c5fd;">@xterm/addon-webgl</code> 与 <code style="color:#93c5fd;">Unicode11</code> 插件，将字形图集交给 GPU 直接绘制，2K/4K 高分屏下依然丝滑流畅；同时在设置里保留「WebGL2 GPU / DOM 轻量兼容」一键切换，老旧核显或虚拟机同样稳如泰山。</span>
+            <span style="color:#94a3b8;font-size:13.5px;">接入 <code style="color:#93c5fd;">@xterm/addon-webgl</code> 与 <code style="color:#93c5fd;">Unicode11</code> 插件，字形图集直出 GPU；设置中同时支持「WebGL2 GPU / DOM 轻量兼容」一键切换。</span>
           </p>
           <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
             <strong style="color:#fbbf24;">⌨️ 3. 全局防逃逸 Tab 补全与焦点锁定</strong><br/>
-            <span style="color:#94a3b8;font-size:13.5px;">双层捕获 <code style="color:#93c5fd;">Tab</code> 按键并完美兼容 Windows 中文输入法，顶部工具栏按钮全部移出焦点链（<code style="color:#93c5fd;">tabIndex=-1</code>）。无论你刚切完标签还是点完工具栏，敲下 <code style="color:#93c5fd;">Tab</code> 永远精准送出 <code style="color:#93c5fd;">0x09</code> 补全文件名！</span>
+            <span style="color:#94a3b8;font-size:13.5px;">双层拦截 <code style="color:#93c5fd;">Tab</code> 按键并兼容 Windows 中文输入法，工具栏按钮全面移出 Tab 焦点链，确保每次按下 Tab 稳稳送出 <code style="color:#93c5fd;">0x09</code> 补全文件名。</span>
           </p>
           <p style="margin:0;color:#e2e8f0;font-size:14px;">
-            <strong style="color:#c084fc;">📡 4. 实时 RTT 延迟监控 + 企业级网络兼容</strong><br/>
-            <span style="color:#94a3b8;font-size:13.5px;">顶部工具栏实时展示按键回显延迟（ms）；完整继承多跳跳板机（ProxyJump）、HTTP/HTTPS/SOCKS4/SOCKS5 代理，以及连接老旧 CentOS 6 / 交换机时的加密算法自动回退。</span>
+            <strong style="color:#c084fc;">📡 4. 实时 RTT 监控 + 企业级网络兼容</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">顶部工具栏实时展示按键回显延迟（ms），原生支持多跳跳板机（ProxyJump）、HTTP/SOCKS 代理与老旧设备加密算法自动回退。</span>
           </p>
         </section>
+
+        <!-- 配图 2：SSH + SFTP 分屏联动 -->
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/02-ssh-sftp-split.png" alt="JShell SSH 终端与 SFTP 分屏联动实拍图" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 2：SSH 终端 + 远程 SFTP 分屏联动 —— 顶部一键切换「终端 / 分屏联动 / 双栏 SFTP」，进程与历史输出零中断
+        </p>
 
         <!-- 性能对比表 -->
         <table style="width:100%;border-collapse:collapse;border-radius:10px;overflow:hidden;font-size:13px;border:1px solid #1e2d45;">
@@ -189,48 +161,38 @@
       </section>
 
       <!-- ================= 03 章节 ================= -->
-      <section style="margin-bottom:32px;">
+      <section style="margin-bottom:34px;">
         <section style="margin-bottom:14px;">
           <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">03</span>
-          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">Xshell + Xftp 深度合体：单标签秒切三种视图</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">Xshell + Xftp 深度合体：双栏高速传输不卡浏览</span>
         </section>
 
         <p style="margin:0 0 14px;color:#cbd5e1;">
-          连上一台服务器后，你再也不用为了传个 Jar 包或改个 Nginx 配置去另开一个 Xftp。JShell 在每个 SSH 标签顶部内置了极简的<strong style="color:#ffffff;">三模式视图切换器</strong>，切换过程完全不中断终端进程与历史输出：
+          切到顶部的「<strong style="color:#34d399;">双栏 SFTP</strong>」视图，JShell 即刻变身经典 Xftp：左侧本地计算机原生支持 Windows 多盘符（<code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;">C:\ / D:\ / E:\</code>）自由切换，右侧远程服务器实时同步，支持拖拽上传、双击远程文本文件在线编辑（<code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;">Ctrl+S</code> 直接回写）以及可视化勾选修改 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;">chmod</code> 权限。
         </p>
 
-        <!-- 三模式横向卡片 -->
-        <table style="width:100%;border-collapse:separate;border-spacing:6px;margin-bottom:14px;">
-          <tr>
-            <td style="width:33.3%;vertical-align:top;padding:12px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
-              <div style="font-size:13px;font-weight:700;color:#60a5fa;margin-bottom:5px;">🖥️ 纯终端模式</div>
-              <div style="font-size:12px;color:#94a3b8;line-height:1.65;">100% 沉浸式命令行，支持 Ctrl+Shift+F 检索、UTF-8/GBK 编码切换、右键复制粘贴。</div>
-            </td>
-            <td style="width:33.3%;vertical-align:top;padding:12px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
-              <div style="font-size:13px;font-weight:700;color:#38bdf8;margin-bottom:5px;">🪟 分屏联动模式</div>
-              <div style="font-size:12px;color:#94a3b8;line-height:1.65;">上终端 + 下远程 SFTP 面板，高度自由拖拽，支持 OSC 7 目录跟随与拖入即上传。</div>
-            </td>
-            <td style="width:33.3%;vertical-align:top;padding:12px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
-              <div style="font-size:13px;font-weight:700;color:#34d399;margin-bottom:5px;">📂 双栏 Xftp 模式</div>
-              <div style="font-size:12px;color:#94a3b8;line-height:1.65;">左本地（原生支持 Windows 多盘符切换）+ 右远程服务器，经典双向批量传输。</div>
-            </td>
-          </tr>
-        </table>
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          底层传输引擎汲取了 electerm 的<strong style="color:#7dd3fc;">独立 SFTP 通道 + 2 MiB 并发分块滑动窗口</strong>：每次传输都会复用现有 SSH 隧道开辟独立通道，哪怕底部传输队列正在以 <strong style="color:#34d399;">84+ MB/s</strong> 高速上传几百兆的发布包，你切目录、看日志依然丝滑零卡顿！
+        </p>
 
-        <p style="margin:0;color:#cbd5e1;">
-          底层传输引擎汲取了 electerm 的<strong style="color:#7dd3fc;">独立 SFTP 通道 + 2 MiB 并发分块滑动窗口</strong>：每次传输都会复用现有 SSH 隧道开辟独立 SFTP 通道，哪怕正在传几个 GB 的 Docker 镜像包，你依然可以丝滑地切目录、查日志！此外还支持底部传输队列（实时速率、暂停/恢复/取消）、<strong style="color:#ffffff;">双击远程配置文件在线编辑（Ctrl+S 直接回写保存）</strong>以及可视化勾选修改 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;">chmod</code> 权限。
+        <!-- 配图 3：Xftp 双栏 SFTP + 传输队列 -->
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/03-sftp-dual-pane.png" alt="JShell 双栏 SFTP 文件管理与并发传输队列实拍图" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 3：Xftp 经典双栏 SFTP 模式 —— 左侧 Windows 本地盘符 + 右侧远程目录 + 底部实时速率并发传输队列
         </p>
       </section>
 
       <!-- ================= 04 章节 ================= -->
-      <section style="margin-bottom:32px;">
+      <section style="margin-bottom:34px;">
         <section style="margin-bottom:14px;">
           <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">04</span>
           <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">Navicat 级数据库工作台：12 大主流与国产库全免驱直连</span>
         </section>
 
         <p style="margin:0 0 14px;color:#cbd5e1;">
-          点一下左侧边栏顶部的「<strong style="color:#38bdf8;">数据库</strong>」页签，JShell 立刻化身为纯深色极简版 Navicat！最爽的是，<strong style="color:#ffffff;">全部 12 款数据库均采用纯 JS 驱动</strong>——不用装 Oracle Instant Client，不用配 IBM clidriver，不用编译任何 C++ 原生扩展，装完 MSI 打开即连：
+          点一下左侧边栏顶部的「<strong style="color:#38bdf8;">数据库</strong>」页签，JShell 立刻化身为纯深色极简版 Navicat！最爽的是，<strong style="color:#ffffff;">全部 12 款数据库均采用纯 JS 驱动</strong>——免装 Oracle Instant Client、免装 IBM clidriver、免编译任何 C++ 扩展，安装完毕开箱即连：
         </p>
 
         <!-- 12 大数据库分类炫酷引擎墙 -->
@@ -256,43 +218,64 @@
           </div>
         </section>
 
+        <!-- 配图 4：12 大数据库引擎选择弹窗 -->
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/05-db-engines-modal.png" alt="JShell 12 大数据库引擎选择与 SSH 隧道配置弹窗" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 4：12 大主流/国产/云原生数据库全免驱直连面板 —— 顶部支持一键切至「SSH 隧道」复用已有跳板机穿透内网
+        </p>
+
         <p style="margin:0 0 10px;color:#cbd5e1;">
           <strong style="color:#f8fafc;">● 物理/逻辑视图一目了然：</strong>树形对象浏览器清晰呈现 <code style="color:#7dd3fc;">数据库 / Schema → 表（Tables）/ 视图（Views）</code>，支持新建库/模式、表注释与行数估算、清空与删表，对 OceanBase 的 <code style="color:#7dd3fc;">用户@租户#集群</code> 和人大金仓的 PG/Oracle 双兼容模式均做了专项适配。
         </p>
         <p style="margin:0 0 10px;color:#cbd5e1;">
-          <strong style="color:#f8fafc;">● Navicat 同款 CRUD 数据网格：</strong>支持分页、点击表头排序、<code style="color:#7dd3fc;">WHERE</code> 条件过滤、<strong>双击任意单元格行内修改（脏数据琥珀色高亮 + 一键批量保存或撤销）</strong>、新增行弹窗、勾选批量删除与 CSV 导出；一键切换「结构 / DDL」查看字段、主键钥匙、索引和完整建表语句。
+          <strong style="color:#f8fafc;">● Navicat 同款 CRUD 数据网格：</strong>支持分页、表头排序、<code style="color:#7dd3fc;">WHERE</code> 条件过滤、<strong>双击任意单元格行内修改（脏数据琥珀色高亮 + 一键批量保存或撤销）</strong>、新增行、批量删除与 CSV 导出；一键切换「结构 / DDL」查看主键钥匙、索引和建表语句。
         </p>
-        <p style="margin:0 0 10px;color:#cbd5e1;">
-          <strong style="color:#f8fafc;">● Redis 可视化 + SQL 远程控制台：</strong>内置 <code style="color:#7dd3fc;">db0~db15</code> 键数统计、非阻塞 <code style="color:#7dd3fc;">SCAN</code> 搜索、<code style="color:#7dd3fc;">String / Hash / List / Set / ZSet</code> 可视化增删改与 JSON 美化；SQL 与 Redis 控制台支持 <code style="color:#7dd3fc;">Ctrl+Enter</code> 选中执行、历史命令回溯与结果 JSON 导出。
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          <strong style="color:#f8fafc;">● Redis 可视化 + SQL 远程控制台：</strong>内置 <code style="color:#7dd3fc;">db0~db15</code> 键数统计、非阻塞 <code style="color:#7dd3fc;">SCAN</code> 搜索、五大数据类型可视化增删改与 JSON 一键美化；SQL / Redis 控制台支持 <code style="color:#7dd3fc;">Ctrl+Enter</code> 选中执行与结果 JSON 导出。
         </p>
-        <p style="margin:0;color:#cbd5e1;">
-          <strong style="color:#f8fafc;">● 杀手锏：一键复用 SSH 隧道穿透内网！</strong>线上数据库不暴露公网端口？因为 JShell 把 SSH 和数据库装在了一起，在新建数据库连接弹窗里切换到「SSH 隧道」，直接下拉勾选已保存的 SSH 跳板机即可秒通内网，再也不用手动敲 <code style="color:#7dd3fc;">ssh -L</code> 了！
+
+        <!-- 配图 5：Navicat 级数据库对象树与表数据 CRUD -->
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/04-db-navicat-crud.png" alt="JShell Navicat 风格数据库对象树与表数据 CRUD 实拍图" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 5：Navicat 级数据库工作台 —— 左侧 SSH/DB 同屏多标签并行、物理逻辑对象树、右侧表数据分页检索与行内 CRUD
         </p>
       </section>
 
       <!-- ================= 05 章节 ================= -->
-      <section style="margin-bottom:32px;">
+      <section style="margin-bottom:34px;">
         <section style="margin-bottom:14px;">
           <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">05</span>
           <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">企业级安全存储 + GitHub Release 自动同步更新</span>
         </section>
 
-        <table style="width:100%;border-collapse:separate;border-spacing:8px;">
+        <table style="width:100%;border-collapse:separate;border-spacing:8px;margin-bottom:14px;">
           <tr>
             <td style="width:50%;vertical-align:top;padding:15px;border-radius:12px;background:#101827;border:1px solid #1e314d;">
               <div style="font-size:14px;font-weight:700;color:#34d399;margin-bottom:6px;">🔐 系统级 DPAPI 加密</div>
               <div style="font-size:13px;color:#94a3b8;line-height:1.7;">
-                所有 SSH 密码、私钥口令、数据库密码与隧道凭据均通过 Electron <strong style="color:#e2e8f0;">safeStorage（Windows DPAPI）</strong> 加密落盘；导出 JSON 配置备份时自动脱敏清空明文密钥，团队共享清单零泄密风险。
+                所有 SSH 密码、私钥口令、数据库密码与隧道凭据均通过 Electron <strong style="color:#e2e8f0;">safeStorage（Windows DPAPI）</strong> 加密落盘；导出 JSON 配置备份时自动脱敏清空明文密钥。
               </div>
             </td>
             <td style="width:50%;vertical-align:top;padding:15px;border-radius:12px;background:#101827;border:1px solid #1e314d;">
               <div style="font-size:14px;font-weight:700;color:#c084fc;margin-bottom:6px;">🔄 GitHub 自动同步更新</div>
               <div style="font-size:13px;color:#94a3b8;line-height:1.7;">
-                提供标准 <strong style="color:#e2e8f0;">Windows .msi 安装包</strong>，启动后自动静默检测 GitHub Releases 新版本（也支持左下角手动检查），发现新版本即可弹窗查看日志、流式下载并一键拉起安装升级。
+                提供标准 <strong style="color:#e2e8f0;">Windows .msi 安装包</strong>，启动后自动静默检测 GitHub Releases 新版，弹窗展示更新日志、流式下载新版 <code style="color:#93c5fd;">.msi</code> 并一键拉起升级向导。
               </div>
             </td>
           </tr>
         </table>
+
+        <!-- 配图 6：GitHub Release 自动检测与升级弹窗 -->
+        <section style="margin:14px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/06-github-updater.png" alt="JShell GitHub Release 自动检测与 MSI 升级弹窗" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 6：GitHub Release 自动更新闭环 —— 识别到新版本后自动匹配 Windows .msi 安装包，流式下载并一键拉起安装
+        </p>
       </section>
 
       <!-- ================= 06 快捷键 & 上手指南 ================= -->
@@ -306,7 +289,7 @@
           <div style="color:#64748b;"># 1. 克隆源码并本地开发运行</div>
           <div>git clone https://github.com/Jerrytan24/jerry_Jshell.git</div>
           <div>cd jerry_Jshell &amp;&amp; npm install &amp;&amp; npm run dev</div>
-          <div style="color:#64748b;margin-top:6px;"># 2. 一键构建 Windows .msi 安装包</div>
+          <div style="color:#64748b;margin-top:6px;"># 2. 一键打包 Windows .msi 安装包</div>
           <div>npm run dist:msi</div>
         </section>
 
