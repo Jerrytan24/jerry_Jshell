@@ -517,3 +517,29 @@ test('SshSession, SftpService, and TransferManager work end-to-end over real SSH
     server.close()
   }
 })
+
+test('msi-project-created hook patches WiX UI to always show InstallDirDlg for custom path', async () => {
+  const { patchMsiWxsContent } = await import('../scripts/msi-project-created.cjs')
+  const tplPath = path.resolve(
+    process.cwd(),
+    'node_modules/app-builder-lib/templates/msi/template.xml'
+  )
+  const rawTemplate = await fs.readFile(tplPath, 'utf8')
+  const patched = patchMsiWxsContent(rawTemplate)
+
+  assert.ok(
+    patched.includes(
+      '<Publish Dialog="InstallScopeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="8">1</Publish>'
+    )
+  )
+  assert.ok(
+    !patched.includes(
+      '<Publish Dialog="InstallScopeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="6">WixAppFolder = "WixPerUserFolder"</Publish>'
+    )
+  )
+  assert.ok(
+    !patched.includes(
+      '<Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallScopeDlg" Order="2">NOT Installed</Publish>'
+    )
+  )
+})

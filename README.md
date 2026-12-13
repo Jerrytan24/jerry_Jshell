@@ -115,7 +115,7 @@ jshell/
 ## 快速安装与开发
 
 ### 直接安装（Windows）
-前往 [GitHub Releases](https://github.com/Jerrytan24/jerry_Jshell/releases) 下载最新的 **`JShell-x.x.x-win-x64.msi`** 安装包，双击即可完成安装（后续新版本可在软件左下角直接自动同步更新）。
+前往 [GitHub Releases](https://github.com/Jerrytan24/jerry_Jshell/releases) 下载最新的 **`JShell-x.x.x-win-x64.msi`** 安装包，双击运行安装向导，支持自由选择安装范围（当前用户 / 所有用户）与**自定义安装路径**（后续新版本可在软件左下角直接自动同步更新）。
 
 ### 从源码运行与打包
 
