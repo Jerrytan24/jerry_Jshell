@@ -1,0 +1,100 @@
+{
+  "name": "jshell",
+  "version": "0.1.0",
+  "description": "JShell - 简洁大方的 SSH 终端与 SFTP 文件传输一体化工具（核心协议能力汲取自 electerm）",
+  "main": "dist-electron/main.js",
+  "author": "Jerrytan24",
+  "license": "MIT",
+  "homepage": "https://github.com/Jerrytan24/jerry_Jshell",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jerrytan24/jerry_Jshell.git"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build:renderer": "vite build",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build": "npm run build:renderer && npm run build:electron",
+    "start": "npm run build && node scripts/start.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "gen:icon": "node scripts/gen-icon.mjs",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:msi": "npm run build && electron-builder --win msi"
+  },
+  "dependencies": {
+    "@electerm/ssh2": "^1.24.1",
+    "@justybase/db2": "^0.1.0-alpha.1",
+    "diffie-hellman": "^5.0.3",
+    "dmdb": "^1.0.52452",
+    "iconv-lite": "^0.7.2",
+    "ioredis": "^6.1.1",
+    "mssql": "^12.8.4",
+    "mysql2": "^3.26.4",
+    "oracledb": "^26.1.0",
+    "pg": "^8.23.1",
+    "socks": "^2.8.10"
+  },
+  "devDependencies": {
+    "@types/mssql": "^12.3.2",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "^0.15.0",
+    "@xterm/addon-unicode11": "^0.9.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/addon-webgl": "^0.19.0",
+    "@xterm/xterm": "^5.5.0",
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.2",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  },
+  "build": {
+    "appId": "com.jerrytan24.jshell",
+    "productName": "JShell",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Jerrytan24",
+        "repo": "jerry_Jshell"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "JShell",
+      "artifactName": "JShell-${version}-win-x64.${ext}"
+    }
+  }
+}
