@@ -1,10 +1,176 @@
 export type AuthType = 'password' | 'privateKey' | 'agent'
 
+export type SessionProtocol = 'ssh' | 'telnet' | 'rlogin' | 'serial' | 'rdp'
+
+export type NetworkDeviceProfile =
+  | 'auto'
+  | 'linux'
+  | 'cisco-ios'
+  | 'huawei-vrp'
+  | 'h3c-comware'
+  | 'ruijie-rgos'
+  | 'juniper-junos'
+  | 'fortinet'
+  | 'sangfor'
+  | 'hillstone'
+  | 'paloalto'
+
 export type ProxyType = 'none' | 'http' | 'https' | 'socks4' | 'socks5'
 
 export type ViewMode = 'terminal' | 'split' | 'sftp'
 
 export type SessionStatus = 'connecting' | 'connected' | 'disconnected' | 'error'
+
+export interface LoginPromptConfig {
+  enabled?: boolean
+  usernamePrompt?: string
+  passwordPrompt?: string
+  enablePrompt?: string
+  enableCommand?: string
+  enablePassword?: string
+}
+
+export interface LoginScriptRule {
+  id: string
+  expect: string
+  send: string
+  isRegex?: boolean
+  hideInput?: boolean
+  delayMs?: number
+  enabled?: boolean
+}
+
+export interface SshSecurityConfig {
+  mode: 'modern' | 'network-legacy' | 'custom'
+  kex?: string[]
+  cipher?: string[]
+  hmac?: string[]
+  serverHostKey?: string[]
+  compression?: boolean
+}
+
+export type SshTunnelType = 'local' | 'remote' | 'dynamic'
+
+export interface SshTunnelRule {
+  id: string
+  name?: string
+  type: SshTunnelType
+  bindHost: string
+  bindPort: number
+  destHost?: string
+  destPort?: number
+  enabled?: boolean
+}
+
+export interface SshTunnelRuntimeStatus {
+  ruleId: string
+  type: SshTunnelType
+  bindHost: string
+  bindPort: number
+  destHost?: string
+  destPort?: number
+  active: boolean
+  connections: number
+  error?: string
+}
+
+export interface SerialConfig {
+  portPath: string
+  baudRate: number
+  dataBits: 5 | 6 | 7 | 8
+  stopBits: 1 | 1.5 | 2
+  parity: 'none' | 'even' | 'odd' | 'mark' | 'space'
+  flowControl: 'none' | 'rtscts' | 'xonxoff'
+}
+
+export interface SerialPortInfo {
+  path: string
+  manufacturer?: string
+  friendlyName?: string
+  serialNumber?: string
+  vendorId?: string
+  productId?: string
+}
+
+export interface RdpConfig {
+  domain?: string
+  width?: number
+  height?: number
+  fullScreen?: boolean
+  multiMonitor?: boolean
+  redirectDrives?: boolean
+  redirectClipboard?: boolean
+  audioMode?: 'local' | 'remote' | 'none'
+  gatewayHost?: string
+  colorDepth?: 16 | 24 | 32
+  disableWallpaper?: boolean
+}
+
+export interface KeepaliveConfig {
+  enabled?: boolean
+  intervalSec?: number
+  sendString?: string
+}
+
+export interface TerminalProfileConfig {
+  backspaceMode?: 'ascii-127' | 'ctrl-h'
+  deleteMode?: 'vt-tilde' | 'ascii-127' | 'ctrl-h'
+  functionKeyMode?: 'xterm' | 'vt100' | 'linux'
+  altAsMeta?: boolean
+  termType?: 'xterm-256color' | 'vt100' | 'vt220' | 'ansi'
+  localEcho?: 'auto' | 'on' | 'off'
+  newlineMode?: 'cr' | 'lf' | 'crlf'
+  autoWrap?: boolean
+}
+
+export interface HighlightRule {
+  id: string
+  pattern: string
+  isRegex?: boolean
+  color: string
+  bgColor?: string
+  bold?: boolean
+  enabled?: boolean
+}
+
+export interface AppearanceProfileConfig {
+  colorScheme?: 'jshell-dark' | 'cisco-classic' | 'solarized-dark' | 'dracula' | 'high-contrast'
+  highlightPreset?: 'none' | 'network-security' | 'linux-ops' | 'custom'
+  customHighlights?: HighlightRule[]
+}
+
+export interface SessionLoggingConfig {
+  enabled?: boolean
+  autoStart?: boolean
+  directory?: string
+  fileTemplate?: string
+  timestamp?: boolean
+  stripAnsi?: boolean
+}
+
+export interface ModemTransferConfig {
+  zmodemAutoDetect?: boolean
+  defaultDownloadDir?: string
+  xmodemBlockSize?: 128 | 1024
+}
+
+export interface ProtocolTraceEntry {
+  ts: number
+  elapsedMs: number
+  category: 'connect' | 'ssh' | 'telnet' | 'rlogin' | 'serial' | 'rdp' | 'tunnel' | 'script' | 'modem' | 'log'
+  message: string
+}
+
+export interface ModemTransferProgress {
+  tabId: string
+  protocol: 'xmodem' | 'ymodem' | 'zmodem'
+  direction: 'send' | 'receive'
+  fileName: string
+  transferred: number
+  total: number
+  status: 'running' | 'completed' | 'error' | 'cancelled'
+  error?: string
+}
 
 export type DbEngine =
   | 'mysql'
@@ -53,6 +219,8 @@ export interface SessionConfig {
   id: string
   name: string
   groupId: string | null
+  protocol?: SessionProtocol
+  deviceProfile?: NetworkDeviceProfile
   host: string
   port: number
   username: string
@@ -63,6 +231,19 @@ export interface SessionConfig {
   passphrase?: string
   jumpHosts?: JumpHostConfig[]
   proxy?: ProxyConfig
+  loginPrompts?: LoginPromptConfig
+  loginScripts?: LoginScriptRule[]
+  sshSecurity?: SshSecurityConfig
+  sshTunnels?: SshTunnelRule[]
+  serial?: SerialConfig
+  rdp?: RdpConfig
+  keepalive?: KeepaliveConfig
+  terminal?: TerminalProfileConfig
+  appearance?: AppearanceProfileConfig
+  logging?: SessionLoggingConfig
+  tracingEnabled?: boolean
+  bellMode?: 'none' | 'visual' | 'audio'
+  modem?: ModemTransferConfig
   encode?: string
   keepaliveInterval?: number
   readyTimeout?: number
@@ -169,12 +350,16 @@ export interface OpenTab {
   kind: 'ssh'
   tabId: string
   sessionId?: string
+  protocol: SessionProtocol
   title: string
   host: string
   port: number
   username: string
   status: SessionStatus
   error?: string
+  connectLatencyMs?: number
+  loggingActive?: boolean
+  logFilePath?: string
   viewMode: ViewMode
   remotePath: string
   localPath: string
@@ -200,9 +385,13 @@ export type AnyOpenTab = OpenTab | OpenDbTab
 export interface SshConnectResult {
   ok: boolean
   tabId: string
+  protocol?: SessionProtocol
   homeDir?: string
   latencyMs?: number
+  tcpLatencyMs?: number
   usedLegacyAlgorithms?: boolean
+  logFilePath?: string
+  tunnels?: SshTunnelRuntimeStatus[]
   error?: string
 }
 
@@ -379,10 +568,30 @@ export interface JshellApi {
     ack: (tabId: string, bytes: number) => void
     resize: (tabId: string, cols: number, rows: number) => void
     disconnect: (tabId: string) => Promise<void>
+    listSerialPorts: () => Promise<SerialPortInfo[]>
+    getTunnels: (tabId: string) => Promise<SshTunnelRuntimeStatus[]>
+    getTrace: (tabId: string) => Promise<ProtocolTraceEntry[]>
+    toggleLogging: (tabId: string, enabled?: boolean) => Promise<{ active: boolean; filePath?: string; error?: string }>
+    sendModem: (
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      localPath: string,
+      blockSize?: 128 | 1024
+    ) => Promise<{ ok: boolean; error?: string }>
+    receiveModem: (
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      savePathOrDir: string
+    ) => Promise<{ ok: boolean; savedPath?: string; error?: string }>
+    cancelModem: (tabId: string) => Promise<void>
     onTabData: (tabId: string, cb: (data: string) => void) => () => void
     onData: (cb: (payload: { tabId: string; data: string }) => void) => () => void
     onStatus: (cb: (payload: { tabId: string; status: SessionStatus; error?: string }) => void) => () => void
     onCwd: (cb: (payload: { tabId: string; cwd: string }) => void) => () => void
+    onTrace: (cb: (payload: { tabId: string; entry: ProtocolTraceEntry }) => void) => () => void
+    onBell: (cb: (payload: { tabId: string }) => void) => () => void
+    onModemProgress: (cb: (progress: ModemTransferProgress) => void) => () => void
+    onZmodemDetect: (cb: (payload: { tabId: string; direction: 'send' | 'receive' }) => void) => () => void
   }
   sftp: {
     getHomeDir: (tabId: string) => Promise<string>

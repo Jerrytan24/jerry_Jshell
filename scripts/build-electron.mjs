@@ -26,7 +26,9 @@ const common = {
     'dmdb',
     'mssql',
     'tedious',
-    '@justybase/db2'
+    '@justybase/db2',
+    'serialport',
+    '@serialport/bindings-cpp'
   ]
 }
 

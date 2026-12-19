@@ -1,19 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  Activity,
   ArrowLeftRight,
   Columns2,
   Eraser,
+  FileText,
+  Network,
+  Radio,
   RefreshCw,
   Search,
   SplitSquareVertical,
-  Terminal as TerminalIcon
+  Terminal as TerminalIcon,
+  X
 } from 'lucide-react'
 import type {
   FileEntry,
+  ModemTransferProgress,
   OpenTab,
+  ProtocolTraceEntry,
+  SshTunnelRuntimeStatus,
   TerminalSettings,
   ViewMode
 } from '@shared/types'
+import { getProtocolMeta } from '../utils/device-profiles'
 import { TerminalView, type TerminalViewHandle } from './TerminalView'
 import { FilePane } from './FilePane'
 import {
@@ -59,6 +68,95 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
   const [rttMs, setRttMs] = useState<number | null>(null)
   const draggingRef = useRef(false)
 
+  // Advanced Xshell session controls: Logging, Tracing, Tunnels, X/Y/ZMODEM
+  const [loggingActive, setLoggingActive] = useState(Boolean(tab.loggingActive))
+  const [traceOpen, setTraceOpen] = useState(false)
+  const [traces, setTraces] = useState<ProtocolTraceEntry[]>([])
+  const [tunnelsOpen, setTunnelsOpen] = useState(false)
+  const [tunnels, setTunnels] = useState<SshTunnelRuntimeStatus[]>([])
+  const [modemMenuOpen, setModemMenuOpen] = useState(false)
+  const [modemProgress, setModemProgress] = useState<ModemTransferProgress | null>(null)
+  const [zmodemPrompt, setZmodemPrompt] = useState<'send' | 'receive' | null>(null)
+
+  const proto = tab.protocol || tab.config.protocol || 'ssh'
+  const protoMeta = getProtocolMeta(proto)
+  const isSsh = proto === 'ssh'
+  const isRdp = proto === 'rdp'
+  const connected = tab.status === 'connected'
+
+  useEffect(() => {
+    setLoggingActive(Boolean(tab.loggingActive))
+  }, [tab.loggingActive])
+
+  useEffect(() => {
+    if (!connected) return
+    window.jshell.ssh.getTrace(tab.tabId).then(setTraces).catch(() => {})
+    if (isSsh) {
+      window.jshell.ssh.getTunnels(tab.tabId).then(setTunnels).catch(() => {})
+    }
+  }, [connected, tab.tabId, isSsh])
+
+  useEffect(() => {
+    const offTrace = window.jshell.ssh.onTrace(({ tabId, entry }) => {
+      if (tabId !== tab.tabId) return
+      setTraces((prev) => [...prev.slice(-299), entry])
+    })
+    const offModem = window.jshell.ssh.onModemProgress((prog) => {
+      if (prog.tabId !== tab.tabId) return
+      setModemProgress(prog)
+      if (prog.status === 'completed') {
+        onNotify('success', `${prog.protocol.toUpperCase()} ${prog.direction === 'send' ? '发送' : '接收'}完成: ${prog.fileName}`)
+        setTimeout(() => setModemProgress((cur) => (cur?.status === 'completed' ? null : cur)), 2500)
+      } else if (prog.status === 'error') {
+        onNotify('error', `${prog.protocol.toUpperCase()} 传输失败: ${prog.error || '未知错误'}`)
+      }
+    })
+    const offZmodem = window.jshell.ssh.onZmodemDetect(({ tabId, direction }) => {
+      if (tabId !== tab.tabId) return
+      setZmodemPrompt(direction)
+    })
+    return () => {
+      offTrace()
+      offModem()
+      offZmodem()
+    }
+  }, [tab.tabId, onNotify])
+
+  const handleToggleLog = async () => {
+    const res = await window.jshell.ssh.toggleLogging(tab.tabId)
+    setLoggingActive(res.active)
+    if (res.error) {
+      onNotify('error', res.error)
+    } else if (res.active) {
+      onNotify('success', `已开启会话日志记录: ${res.filePath || ''}`)
+    } else {
+      onNotify('info', '已停止会话日志记录')
+    }
+  }
+
+  const handleModemSend = async (protocol: 'xmodem' | 'ymodem' | 'zmodem') => {
+    setModemMenuOpen(false)
+    setZmodemPrompt(null)
+    const files = await window.jshell.store.pickLocalFiles(false)
+    if (!files.length) return
+    await window.jshell.ssh.sendModem(
+      tab.tabId,
+      protocol,
+      files[0],
+      tab.config.modem?.xmodemBlockSize || 1024
+    )
+  }
+
+  const handleModemReceive = async (protocol: 'xmodem' | 'ymodem' | 'zmodem') => {
+    setModemMenuOpen(false)
+    setZmodemPrompt(null)
+    const dir =
+      tab.config.modem?.defaultDownloadDir?.trim() || (await window.jshell.store.pickLocalFolder())
+    if (!dir) return
+    const target = protocol === 'xmodem' ? `${dir}\\xmodem_${Date.now()}.bin` : dir
+    await window.jshell.ssh.receiveModem(tab.tabId, protocol, target)
+  }
+
   // Remote SFTP state
   const [remoteEntries, setRemoteEntries] = useState<FileEntry[]>([])
   const [remoteLoading, setRemoteLoading] = useState(false)
@@ -70,7 +168,6 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
   const [localLoading, setLocalLoading] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
 
-  const connected = tab.status === 'connected'
   const lastRemoteLoadedRef = useRef<{ path: string; signal: number } | null>(null)
   const homeResolvedRef = useRef(false)
 
@@ -324,14 +421,37 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
       <div className="session-toolbar">
         <div className="toolbar-left">
           <span className={`status-dot ${tab.status}`} />
+          <span
+            className="proto-badge"
+            style={{ color: protoMeta.color, background: protoMeta.bg }}
+          >
+            {protoMeta.short}
+          </span>
           <span className="toolbar-host">
-            {tab.username}@{tab.host}:{tab.port}
+            {proto === 'serial'
+              ? `${tab.config.serial?.portPath || tab.host} (${tab.config.serial?.baudRate || 9600})`
+              : `${tab.username ? `${tab.username}@` : ''}${tab.host}:${tab.port}`}
           </span>
           {tab.config.jumpHosts && tab.config.jumpHosts.length > 0 && (
             <span className="toolbar-badge">跳板机 ×{tab.config.jumpHosts.length}</span>
           )}
           {tab.config.proxy && tab.config.proxy.type !== 'none' && (
-            <span className="toolbar-badge">{tab.config.proxy.type.toUpperCase()} 代理</span>
+            <span className="toolbar-badge">{tab.config.proxy.type.toUpperCase()}</span>
+          )}
+          {connected && tab.connectLatencyMs !== undefined && (
+            <span
+              className="toolbar-badge file-mono"
+              style={{
+                color: tab.connectLatencyMs <= 100 ? 'var(--success)' : 'var(--warning)',
+                borderColor:
+                  tab.connectLatencyMs <= 100
+                    ? 'rgba(34, 197, 94, 0.3)'
+                    : 'rgba(245, 158, 11, 0.3)'
+              }}
+              title="建立连接总耗时"
+            >
+              建连 {Math.round(tab.connectLatencyMs)}ms
+            </span>
           )}
           {connected && rttMs !== null && (
             <span
@@ -347,43 +467,91 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
               }}
               title="实测按键回显往返延迟 (RTT)"
             >
-              {rttMs} ms
+              RTT {rttMs}ms
             </span>
           )}
         </div>
 
-        <div className="mode-switch">
-          <button
-            className={`mode-btn ${tab.viewMode === 'terminal' ? 'active' : ''}`}
-            tabIndex={-1}
-            onClick={() => onChangeViewMode(tab.tabId, 'terminal')}
-            title="纯 SSH 终端视图 (Xshell)"
-          >
-            <TerminalIcon size={13} />
-            终端
-          </button>
-          <button
-            className={`mode-btn ${tab.viewMode === 'split' ? 'active' : ''}`}
-            tabIndex={-1}
-            onClick={() => onChangeViewMode(tab.tabId, 'split')}
-            title="终端 + SFTP 分屏联动"
-          >
-            <SplitSquareVertical size={13} />
-            分屏联动
-          </button>
-          <button
-            className={`mode-btn ${tab.viewMode === 'sftp' ? 'active' : ''}`}
-            tabIndex={-1}
-            onClick={() => onChangeViewMode(tab.tabId, 'sftp')}
-            title="本地 + 远程双栏文件传输 (Xftp)"
-          >
-            <Columns2 size={13} />
-            双栏 SFTP
-          </button>
-        </div>
+        {isSsh && (
+          <div className="mode-switch">
+            <button
+              className={`mode-btn ${tab.viewMode === 'terminal' ? 'active' : ''}`}
+              tabIndex={-1}
+              onClick={() => onChangeViewMode(tab.tabId, 'terminal')}
+              title="纯 SSH 终端视图 (Xshell)"
+            >
+              <TerminalIcon size={13} />
+              终端
+            </button>
+            <button
+              className={`mode-btn ${tab.viewMode === 'split' ? 'active' : ''}`}
+              tabIndex={-1}
+              onClick={() => onChangeViewMode(tab.tabId, 'split')}
+              title="终端 + SFTP 分屏联动"
+            >
+              <SplitSquareVertical size={13} />
+              分屏联动
+            </button>
+            <button
+              className={`mode-btn ${tab.viewMode === 'sftp' ? 'active' : ''}`}
+              tabIndex={-1}
+              onClick={() => onChangeViewMode(tab.tabId, 'sftp')}
+              title="本地 + 远程双栏文件传输 (Xftp)"
+            >
+              <Columns2 size={13} />
+              双栏 SFTP
+            </button>
+          </div>
+        )}
 
-        <div className="toolbar-right">
-          {tab.viewMode !== 'sftp' && (
+        <div className="toolbar-right" style={{ position: 'relative' }}>
+          {!isRdp && connected && (
+            <>
+              <button
+                className={`icon-btn ${loggingActive ? 'recording' : ''}`}
+                tabIndex={-1}
+                onClick={() => void handleToggleLog()}
+                title={loggingActive ? '正在录制会话日志（点击停止）' : '开始记录会话日志'}
+              >
+                <FileText size={14} />
+              </button>
+
+              {isSsh && tunnels.length > 0 && (
+                <button
+                  className={`icon-btn ${tunnelsOpen ? 'active' : ''}`}
+                  tabIndex={-1}
+                  onClick={async () => {
+                    const latest = await window.jshell.ssh.getTunnels(tab.tabId)
+                    setTunnels(latest)
+                    setTunnelsOpen((v) => !v)
+                  }}
+                  title={`SSH 端口转发隧道 (${tunnels.filter((t) => t.active).length}/${tunnels.length} 活跃)`}
+                >
+                  <Network size={14} />
+                </button>
+              )}
+
+              <button
+                className={`icon-btn ${modemMenuOpen ? 'active' : ''}`}
+                tabIndex={-1}
+                onClick={() => setModemMenuOpen((v) => !v)}
+                title="XMODEM / YMODEM / ZMODEM 文件传输"
+              >
+                <Radio size={14} />
+              </button>
+            </>
+          )}
+
+          <button
+            className={`icon-btn ${traceOpen ? 'active' : ''}`}
+            tabIndex={-1}
+            onClick={() => setTraceOpen((v) => !v)}
+            title="协议诊断跟踪日志"
+          >
+            <Activity size={14} />
+          </button>
+
+          {!isRdp && tab.viewMode !== 'sftp' && (
             <>
               <button
                 className="icon-btn"
@@ -411,20 +579,97 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
           >
             <RefreshCw size={14} />
           </button>
-          <button
-            className={`transfer-badge-btn ${transferDrawerOpen ? 'active' : ''}`}
-            tabIndex={-1}
-            onClick={onToggleTransferDrawer}
-            title="打开/收起传输队列"
-          >
-            <ArrowLeftRight size={13} />
-            <span>传输</span>
-            {activeTransfersCount > 0 && (
-              <span className="badge-count">{activeTransfersCount}</span>
-            )}
-          </button>
+          {isSsh && (
+            <button
+              className={`transfer-badge-btn ${transferDrawerOpen ? 'active' : ''}`}
+              tabIndex={-1}
+              onClick={onToggleTransferDrawer}
+              title="打开/收起 SFTP 传输队列"
+            >
+              <ArrowLeftRight size={13} />
+              <span>传输</span>
+              {activeTransfersCount > 0 && (
+                <span className="badge-count">{activeTransfersCount}</span>
+              )}
+            </button>
+          )}
+
+          {modemMenuOpen && (
+            <div className="floating-menu" onMouseLeave={() => setModemMenuOpen(false)}>
+              <div className="floating-menu-title">X / Y / ZMODEM 传输</div>
+              <button type="button" onClick={() => void handleModemSend('zmodem')}>ZMODEM 发送文件 (rz)</button>
+              <button type="button" onClick={() => void handleModemReceive('zmodem')}>ZMODEM 接收文件 (sz)</button>
+              <button type="button" onClick={() => void handleModemSend('ymodem')}>YMODEM 发送固件/文件</button>
+              <button type="button" onClick={() => void handleModemReceive('ymodem')}>YMODEM 接收文件</button>
+              <button type="button" onClick={() => void handleModemSend('xmodem')}>XMODEM 发送文件</button>
+              <button type="button" onClick={() => void handleModemReceive('xmodem')}>XMODEM 接收文件</button>
+            </div>
+          )}
+
+          {tunnelsOpen && (
+            <div className="floating-menu wide" onMouseLeave={() => setTunnelsOpen(false)}>
+              <div className="floating-menu-title">SSH 活跃端口隧道</div>
+              {tunnels.map((t) => (
+                <div key={t.ruleId} className="tunnel-status-row">
+                  <span className={`status-dot ${t.active ? 'connected' : 'error'}`} />
+                  <span className="file-mono" style={{ fontSize: 11.5 }}>
+                    {t.type === 'local'
+                      ? `-L ${t.bindHost}:${t.bindPort} → ${t.destHost}:${t.destPort}`
+                      : t.type === 'remote'
+                        ? `-R ${t.bindHost}:${t.bindPort} → ${t.destHost}:${t.destPort}`
+                        : `-D socks5://${t.bindHost}:${t.bindPort}`}
+                  </span>
+                  <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-muted)' }}>
+                    {t.error ? t.error : `${t.connections} 连接`}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {zmodemPrompt && (
+        <div className="modem-banner">
+          <span>
+            检测到远端 <strong>ZMODEM ({zmodemPrompt === 'send' ? 'rz 等待上传' : 'sz 发送文件'})</strong> 请求
+          </span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              className="btn btn-primary"
+              style={{ height: 24, fontSize: 12 }}
+              onClick={() =>
+                zmodemPrompt === 'send' ? void handleModemSend('zmodem') : void handleModemReceive('zmodem')
+              }
+            >
+              {zmodemPrompt === 'send' ? '选择文件发送' : '选择目录接收'}
+            </button>
+            <button className="btn" style={{ height: 24, fontSize: 12 }} onClick={() => setZmodemPrompt(null)}>
+              忽略
+            </button>
+          </div>
+        </div>
+      )}
+
+      {modemProgress && (
+        <div className="modem-banner">
+          <span>
+            <strong>{modemProgress.protocol.toUpperCase()}</strong>{' '}
+            {modemProgress.direction === 'send' ? '发送' : '接收'}: {modemProgress.fileName} (
+            {modemProgress.transferred}
+            {modemProgress.total > 0 ? ` / ${modemProgress.total} B` : ' B'})
+          </span>
+          {modemProgress.status === 'running' && (
+            <button
+              className="btn"
+              style={{ height: 24, fontSize: 12 }}
+              onClick={() => void window.jshell.ssh.cancelModem(tab.tabId)}
+            >
+              取消
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="split-container">
         {/* Keep TerminalView mounted across all view modes so xterm history is never lost */}
@@ -436,6 +681,7 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
             status={tab.status}
             error={tab.error}
             settings={settings}
+            sessionConfig={tab.config}
             onRttSample={setRttMs}
             onReconnect={() =>
               onReconnect(tab, termRef.current?.getDimensions() || { cols: 100, rows: 30 })
@@ -510,6 +756,30 @@ export const SessionWorkspace: React.FC<SessionWorkspaceProps> = ({
           </div>
         )}
       </div>
+
+      {traceOpen && (
+        <div className="trace-drawer">
+          <div className="trace-drawer-header">
+            <span>协议诊断跟踪 ({traces.length} 条)</span>
+            <button className="icon-btn" style={{ width: 22, height: 22 }} onClick={() => setTraceOpen(false)}>
+              <X size={13} />
+            </button>
+          </div>
+          <div className="trace-drawer-body file-mono">
+            {traces.length === 0 ? (
+              <div style={{ color: 'var(--text-muted)', padding: 10 }}>暂无跟踪记录</div>
+            ) : (
+              traces.map((tr, i) => (
+                <div key={`${tr.ts}-${i}`} className="trace-line">
+                  <span className="trace-time">+{tr.elapsedMs.toFixed(1)}ms</span>
+                  <span className={`trace-cat cat-${tr.category}`}>{tr.category.toUpperCase()}</span>
+                  <span className="trace-msg">{tr.message}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -7,7 +7,8 @@ import { WebglAddon } from '@xterm/addon-webgl'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import '@xterm/xterm/css/xterm.css'
 import { ArrowDown, ArrowUp, RefreshCw, X } from 'lucide-react'
-import type { SessionStatus, TerminalSettings } from '@shared/types'
+import type { SessionConfig, SessionStatus, TerminalSettings } from '@shared/types'
+import { TERMINAL_THEMES } from '../utils/device-profiles'
 
 export interface TerminalViewHandle {
   fit: () => void
@@ -23,6 +24,7 @@ interface TerminalViewProps {
   status: SessionStatus
   error?: string
   settings: TerminalSettings
+  sessionConfig?: SessionConfig
   onReconnect: () => void
   onReady?: (dims: { cols: number; rows: number }) => void
   onRttSample?: (rttMs: number) => void
@@ -62,7 +64,7 @@ function isEditableFormControl(el: Element | null): boolean {
 }
 
 const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps>(
-  ({ tabId, visible, status, error, settings, onReconnect, onReady, onRttSample }, ref) => {
+  ({ tabId, visible, status, error, settings, sessionConfig, onReconnect, onReady, onRttSample }, ref) => {
     const containerRef = useRef<HTMLDivElement | null>(null)
     const termRef = useRef<Terminal | null>(null)
     const fitRef = useRef<FitAddon | null>(null)
@@ -72,8 +74,11 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
 
     const settingsRef = useRef(settings)
     settingsRef.current = settings
+    const sessionCfgRef = useRef(sessionConfig)
+    sessionCfgRef.current = sessionConfig
     const onRttRef = useRef(onRttSample)
     onRttRef.current = onRttSample
+    const [bellFlash, setBellFlash] = useState(false)
 
     // Track single-keystroke echo RTT without touching React state on hot path
     const pendingKeyTsRef = useRef<number>(0)
@@ -125,6 +130,9 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
       const container = containerRef.current
       if (!container) return
 
+      const schemeKey = sessionCfgRef.current?.appearance?.colorScheme || 'jshell-dark'
+      const activeTheme = TERMINAL_THEMES[schemeKey]?.theme || DARK_TERMINAL_THEME
+
       const term = new Terminal({
         fontSize: settings.fontSize,
         fontFamily: settings.fontFamily,
@@ -132,7 +140,7 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
         cursorStyle: settings.cursorStyle,
         cursorBlink: true,
         scrollback: settings.scrollback,
-        theme: DARK_TERMINAL_THEME,
+        theme: activeTheme,
         allowProposedApi: true,
         allowTransparency: false,
         minimumContrastRatio: 1,
@@ -230,6 +238,42 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
           return false
         }
 
+        // Xshell Keyboard Mapping: Backspace (Ctrl+H vs ASCII 127) for Cisco/Huawei/H3C/legacy gear
+        const termCfg = sessionCfgRef.current?.terminal
+        if (ev.key === 'Backspace' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+          if (termCfg?.backspaceMode === 'ctrl-h') {
+            ev.preventDefault()
+            sendRaw('\x08')
+            return false
+          }
+        }
+        if (ev.key === 'Delete' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+          if (termCfg?.deleteMode === 'ascii-127') {
+            ev.preventDefault()
+            sendRaw('\x7f')
+            return false
+          }
+          if (termCfg?.deleteMode === 'ctrl-h') {
+            ev.preventDefault()
+            sendRaw('\x08')
+            return false
+          }
+        }
+        // VT100+ F1-F4 sequences (useful for switch BootROM menus)
+        if (termCfg?.functionKeyMode === 'vt100' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+          const vtMap: Record<string, string> = {
+            F1: '\x1bOP',
+            F2: '\x1bOQ',
+            F3: '\x1bOR',
+            F4: '\x1bOS'
+          }
+          if (vtMap[ev.key]) {
+            ev.preventDefault()
+            sendRaw(vtMap[ev.key])
+            return false
+          }
+        }
+
         if (ev.ctrlKey && ev.shiftKey && ev.code === 'KeyF') {
           ev.preventDefault()
           setSearchOpen(true)
@@ -293,6 +337,30 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
       })
       observer.observe(container)
 
+      const offBell = window.jshell.ssh.onBell(({ tabId: bellTabId }) => {
+        if (bellTabId !== tabId) return
+        const mode = sessionCfgRef.current?.bellMode || 'visual'
+        if (mode === 'visual') {
+          setBellFlash(true)
+          window.setTimeout(() => setBellFlash(false), 180)
+        } else if (mode === 'audio') {
+          try {
+            const ctx = new AudioContext()
+            const osc = ctx.createOscillator()
+            const gain = ctx.createGain()
+            osc.type = 'sine'
+            osc.frequency.value = 880
+            gain.gain.value = 0.06
+            osc.connect(gain)
+            gain.connect(ctx.destination)
+            osc.start()
+            osc.stop(ctx.currentTime + 0.09)
+          } catch {
+            // ignore
+          }
+        }
+      })
+
       return () => {
         cancelled = true
         if (raf1) cancelAnimationFrame(raf1)
@@ -300,6 +368,7 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
         if (resizeTimer !== null) window.clearTimeout(resizeTimer)
         observer.disconnect()
         offTabData()
+        offBell()
         dataDisp.dispose()
         selDisp.dispose()
         try {
@@ -434,7 +503,7 @@ const TerminalViewInner = React.forwardRef<TerminalViewHandle, TerminalViewProps
 
     return (
       <div
-        className="terminal-wrapper"
+        className={`terminal-wrapper ${bellFlash ? 'bell-flash' : ''}`}
         onContextMenu={handleContextMenu}
         onClick={(e) => {
           // Clicking anywhere in terminal padding immediately focuses xterm

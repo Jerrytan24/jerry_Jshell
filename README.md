@@ -32,11 +32,16 @@
 
 ## 核心特性一览
 
-### 1. 极致顺滑的 SSH 终端（对标 Xshell）
-- **毫秒级交互响应**：内核建连前直启 `TCP_NODELAY` 与心跳保活；`<= 8KB` 交互输出 0ms 同步直通，规避 Windows 15.6ms 定时器粒度卡顿；大流量刷屏自动 `setImmediate` 合并 + 256KB 水位流控，刷屏时 `Ctrl+C` 依然瞬时响应。
-- **WebGL2 GPU 硬件加速渲染**：基于 `@xterm/xterm` + `@xterm/addon-webgl` + `@xterm/addon-unicode11`，支持设置中一键切换 WebGL / DOM 兼容模式；工具栏实时显示 **RTT 按键回显延迟（ms）**。
-- **完善的网络与认证兼容**：支持密码、SSH 私钥（文件/内联 PEM + Passphrase）、SSH Agent、键盘交互认证、多跳**跳板机（ProxyJump）**、**HTTP / HTTPS / SOCKS4 / SOCKS5 代理**，以及旧设备/老旧 OpenSSH 加密算法自动回退。
-- **贴合运维直觉的细节**：全局锁定 `Tab` 文件名补全（防焦点逃逸、兼容 Windows 输入法）、终端内搜索（`Ctrl+Shift+F`）、右键复制/粘贴、划选复制、UTF-8 / GBK / GB18030 编码切换、断线一键重连。
+### 1. 全协议低延迟终端与网络/安全设备管理（完整对标 Xshell）
+- **五大远程协议全覆盖**：原生支持 **SSH**、**TELNET（RFC 854/1073/1091）**、**RLOGIN（RFC 1282）**、**串口 Console（RS-232 / USB-RJ45，原生 N-API 驱动自动枚举 COM 口）** 与 **RDP 远程桌面（Windows 原生硬件加速 `mstsc`）**。
+- **网络与安全设备 `< 100ms` 一步建连优化**：内置 **思科 Cisco IOS、华为 VRP、新华三 H3C Comware、锐捷 RGOS、Juniper JunOS、飞塔 FortiGate、深信服 AF/AC、山石 StoneOS、Palo Alto** 一键设备模板；通过 IP 直连零 DNS 阻塞 + 5 分钟 DNS 缓存 + IPv4 优先 + 一步兼容加密算法包，消除老旧设备握手重试与 Windows IPv6 回退延迟。
+- **Xshell 级完整会话属性**：
+  - **SSH 安全性与端口隧道**：自定义 KEX/Cipher/HMAC/HostKey 与压缩，支持 **本地转发 (`-L`)、远程转发 (`-R`)、动态 SOCKS5 (`-D`)** 及实时连接数监控；
+  - **登录提示符与 Expect/Send 登录脚本**：支持自定义用户名/密码/提权正则提示，一键导入免分页脚本（`terminal length 0` / `screen-length 0 temporary`）；
+  - **键盘/VT 模式与关键词突出显示**：Backspace（`ASCII 127` / `Ctrl+H`）、Delete、VT100+ 功能键、5 套配色方案，以及 ANSI 安全的网络/安全运维关键词实时着色（`UP/DOWN`、`DENY/DROP/ERROR`、IP、接口名）；
+  - **日志记录、协议跟踪与响铃**：一键录制/停止带毫秒时间戳的去 ANSI 会话审计日志、实时协议诊断跟踪抽屉与视觉/音频响铃；
+  - **X/YMODEM & ZMODEM (`rz`/`sz`)**：内置纯 TypeScript XMODEM-128/1K、YMODEM 与 ZMODEM 收发引擎及自动探测，支持交换机 BootROM 刷机与无 SFTP 堡垒机传文件。
+- **毫秒级交互响应与 GPU 加速**：内核直启 `TCP_NODELAY` + 0ms 交互输出直通 + WebGL2 GPU 加速 + 全局锁定 `Tab` 文件名补全，实测本地回显延迟 **p50 < 1ms**，工具栏实时展示 **建连耗时与按键 RTT（ms）**。
 
 ### 2. 一体化高速 SFTP 文件传输（对标 Xftp）
 - **单标签三模式无缝切换**（保留终端历史不丢失）：

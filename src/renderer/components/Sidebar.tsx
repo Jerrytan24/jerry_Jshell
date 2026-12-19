@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { DbConnectionConfig, SessionConfig, SessionGroup } from '@shared/types'
 import { getEngineMeta } from '../utils/db-engines'
+import { getProtocolMeta } from '../utils/device-profiles'
 
 interface SidebarProps {
   mode: 'ssh' | 'db'
@@ -146,29 +147,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const renderSessionRow = (session: SessionConfig) => {
     const isActive = activeSessionConfigId === session.id
+    const protoMeta = getProtocolMeta(session.protocol)
+    const isSerial = session.protocol === 'serial'
+    const subtitle = isSerial
+      ? `${session.serial?.portPath || session.host} · ${session.serial?.baudRate || 9600}bps`
+      : `${session.username ? `${session.username}@` : ''}${session.host}${session.port && session.port !== protoMeta.defaultPort ? `:${session.port}` : ''}`
+
     return (
       <div
         key={session.id}
         className={`session-item ${isActive ? 'active' : ''}`}
         onDoubleClick={() => onConnect(session)}
-        title={`双击连接 ${session.username}@${session.host}:${session.port}`}
+        title={`双击连接 [${protoMeta.label}] ${subtitle}`}
       >
-        <div
-          className="session-icon"
-          style={
-            session.colorTag
-              ? { background: `${session.colorTag}22`, color: session.colorTag }
-              : undefined
-          }
+        <span
+          className="proto-pill"
+          style={{
+            color: session.colorTag || protoMeta.color,
+            background: session.colorTag ? `${session.colorTag}22` : protoMeta.bg
+          }}
         >
-          <Server size={13} />
-        </div>
+          {protoMeta.short}
+        </span>
         <div className="session-meta">
           <div className="session-name">{session.name}</div>
-          <div className="session-host">
-            {session.username}@{session.host}
-            {session.port !== 22 ? `:${session.port}` : ''}
-          </div>
+          <div className="session-host">{subtitle}</div>
         </div>
         <div className="row-hover-actions" onClick={(e) => e.stopPropagation()}>
           <button className="icon-btn" onClick={() => onConnect(session)} title="连接">

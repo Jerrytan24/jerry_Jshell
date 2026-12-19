@@ -43,6 +43,23 @@ const api: JshellApi = {
     resize: (tabId: string, cols: number, rows: number) =>
       ipcRenderer.send('ssh:resize', tabId, cols, rows),
     disconnect: (tabId: string) => ipcRenderer.invoke('ssh:disconnect', tabId),
+    listSerialPorts: () => ipcRenderer.invoke('serial:listPorts'),
+    getTunnels: (tabId: string) => ipcRenderer.invoke('session:getTunnels', tabId),
+    getTrace: (tabId: string) => ipcRenderer.invoke('session:getTrace', tabId),
+    toggleLogging: (tabId: string, enabled?: boolean) =>
+      ipcRenderer.invoke('session:toggleLogging', tabId, enabled),
+    sendModem: (
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      localPath: string,
+      blockSize?: 128 | 1024
+    ) => ipcRenderer.invoke('modem:send', tabId, protocol, localPath, blockSize),
+    receiveModem: (
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      savePathOrDir: string
+    ) => ipcRenderer.invoke('modem:receive', tabId, protocol, savePathOrDir),
+    cancelModem: (tabId: string) => ipcRenderer.invoke('modem:cancel', tabId),
     onTabData: (tabId: string, cb: (data: string) => void) => {
       const channel = `ssh:d:${tabId}`
       const listener = (_e: unknown, data: string) => cb(data)
@@ -63,6 +80,27 @@ const api: JshellApi = {
       const listener = (_e: unknown, payload: { tabId: string; cwd: string }) => cb(payload)
       ipcRenderer.on('ssh:cwd', listener)
       return () => ipcRenderer.removeListener('ssh:cwd', listener)
+    },
+    onTrace: (cb) => {
+      const listener = (_e: unknown, payload: any) => cb(payload)
+      ipcRenderer.on('session:trace', listener)
+      return () => ipcRenderer.removeListener('session:trace', listener)
+    },
+    onBell: (cb) => {
+      const listener = (_e: unknown, payload: { tabId: string }) => cb(payload)
+      ipcRenderer.on('session:bell', listener)
+      return () => ipcRenderer.removeListener('session:bell', listener)
+    },
+    onModemProgress: (cb) => {
+      const listener = (_e: unknown, payload: any) => cb(payload)
+      ipcRenderer.on('modem:progress', listener)
+      return () => ipcRenderer.removeListener('modem:progress', listener)
+    },
+    onZmodemDetect: (cb) => {
+      const listener = (_e: unknown, payload: { tabId: string; direction: 'send' | 'receive' }) =>
+        cb(payload)
+      ipcRenderer.on('modem:zmodemDetect', listener)
+      return () => ipcRenderer.removeListener('modem:zmodemDetect', listener)
     }
   },
   sftp: {

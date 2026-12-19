@@ -193,13 +193,16 @@ export const App: React.FC = () => {
                   ...t,
                   status: 'connected',
                   error: undefined,
+                  connectLatencyMs: res.latencyMs,
+                  loggingActive: Boolean(res.logFilePath),
+                  logFilePath: res.logFilePath,
                   remotePath: res.homeDir || t.remotePath || '/'
                 }
               : t
           )
         )
         if (res.usedLegacyAlgorithms) {
-          notify('info', `${config.name} 已自动兼容旧版 SSH 加密算法`)
+          notify('info', `${config.name} 已使用网络/安全设备兼容算法建连 (${res.latencyMs ?? 0}ms)`)
         }
       } else {
         setTabs((prev) =>
@@ -248,13 +251,15 @@ export const App: React.FC = () => {
   const openSession = useCallback(
     (config: SessionConfig) => {
       const tabId = uid('tab')
+      const proto = config.protocol || 'ssh'
       const newTab: OpenTab = {
         kind: 'ssh',
         tabId,
         sessionId: config.id,
+        protocol: proto,
         title: config.name || config.host,
         host: config.host,
-        port: config.port || 22,
+        port: config.port ?? (proto === 'serial' ? 0 : 22),
         username: config.username,
         status: 'connecting',
         viewMode: 'terminal',

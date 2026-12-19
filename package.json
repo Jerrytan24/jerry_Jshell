@@ -1,7 +1,7 @@
 {
   "name": "jshell",
-  "version": "0.1.0",
-  "description": "JShell - 简洁大方的 SSH 终端与 SFTP 文件传输一体化工具（核心协议能力汲取自 electerm）",
+  "version": "0.2.0",
+  "description": "JShell - 集成 Xshell（全协议与网络/安全设备）+ Xftp + Navicat（12 大数据库）的极简深色远程运维工作台",
   "main": "dist-electron/main.js",
   "author": "Jerrytan24",
   "license": "MIT",
@@ -33,6 +33,7 @@
     "mysql2": "^3.26.4",
     "oracledb": "^26.1.0",
     "pg": "^8.23.1",
+    "serialport": "^13.0.0",
     "socks": "^2.8.10"
   },
   "devDependencies": {
@@ -70,6 +71,10 @@
       "build/icon.png",
       "package.json"
     ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
     "publish": [
       {
         "provider": "github",

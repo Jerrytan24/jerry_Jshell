@@ -1,31 +1,33 @@
 /**
- * Low-Latency SSH Session & Multi-Hop Connection Manager.
+ * Low-Latency SSH Session, Multi-Hop Jump Host, and Port Forwarding Manager.
  * Core connection, algorithm fallback, proxy tunneling, jump-host forwarding,
  * and shell lifecycle adapted from electerm/src/app/server/session-ssh* (MIT License),
- * tuned for Xshell-grade sub-millisecond interactive responsiveness:
- *   - TCP_NODELAY & TCP keepalive enforced on every direct, proxy, and jump-host socket
- *   - StringDecoder UTF-8 fast path + guarded/deduplicated OSC 7 CWD detection
- *   - Adaptive 0ms immediate flush for interactive keystrokes + 4ms/64KB burst coalescing
- *   - Watermark backpressure flow control so massive output never stalls typing or Ctrl+C
+ * upgraded with Xshell-class capabilities & <100ms connection engineering:
+ *   - openFastSocket: zero-DNS IP literal path, 5-min DNS cache, IPv4-first, TCP_NODELAY
+ *   - One-shot network/security device algorithm negotiation + host legacy cache (no wasted 2nd handshake)
+ *   - Shared TerminalPipeline: 0ms flush, Expect/Send scripts, Highlighting, Logging, Tracing, ZMODEM
+ *   - SshTunnelManager: Local (-L), Remote (-R), and Dynamic SOCKS5 (-D) port forwarding
  */
 import fs from 'node:fs/promises'
-import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { StringDecoder } from 'node:string_decoder'
-import iconv from 'iconv-lite'
 import {
   canRetryWithLegacyAlgorithms,
-  getDefaultAlgorithms,
-  getLegacyAlgorithms
+  markHostNeedsLegacy,
+  resolveAlgorithmsForSession,
+  shouldStartWithLegacy
 } from './ssh-algorithms'
-import { openProxySocket } from './proxy-socket'
+import { openFastSocket } from './fast-socket'
+import { TerminalPipeline } from './terminal-pipeline'
+import { SshTunnelManager } from './ssh-tunnel-manager'
+import type { RemoteSession, SessionCallbacks, SessionConnectSummary } from './session-base'
 import type {
   AuthType,
   JumpHostConfig,
+  ProtocolTraceEntry,
   ProxyConfig,
   SessionConfig,
-  SessionStatus,
+  SshTunnelRuntimeStatus,
   TestConnectionResult
 } from '../../src/shared/types'
 
@@ -33,57 +35,6 @@ import type {
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { Client } = require('@electerm/ssh2') as typeof import('ssh2')
 import type { Client as SshClient, ClientChannel, ConnectConfig } from 'ssh2'
-
-const UTF8_ALIASES = new Set(['utf-8', 'utf8', 'utf-8-strict'])
-
-// High-throughput flood coalescing & flow-control thresholds
-// Interactive output (<= 8KB) ALWAYS flushes synchronously with ZERO timer
-// to avoid Windows' 15.6ms setTimeout timer granularity stall.
-const INTERACTIVE_IMMEDIATE_BYTES = 8192
-const MAX_BATCH_CHARS = 64 * 1024
-const HIGH_WATERMARK_BYTES = 256 * 1024
-const LOW_WATERMARK_BYTES = 64 * 1024
-
-function openLowLatencyTcpSocket(
-  host: string,
-  port: number,
-  timeout: number
-): Promise<net.Socket> {
-  return new Promise<net.Socket>((resolve, reject) => {
-    let settled = false
-    const socket = net.createConnection({
-      host,
-      port,
-      noDelay: true,
-      keepAlive: true,
-      keepAliveInitialDelay: 15000
-    })
-
-    const timer = setTimeout(() => {
-      if (settled) return
-      settled = true
-      socket.destroy()
-      reject(new Error(`TCP 连接 ${host}:${port} 超时 (${Math.round(timeout / 1000)}s)`))
-    }, timeout)
-
-    socket.once('connect', () => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      socket.setNoDelay(true)
-      socket.setKeepAlive(true, 15000)
-      resolve(socket)
-    })
-
-    socket.once('error', (err) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      socket.destroy()
-      reject(err)
-    })
-  })
-}
 
 interface EndpointCredentials {
   host: string
@@ -147,10 +98,11 @@ async function resolvePrivateKey(
 
 async function buildConnectConfig(
   creds: EndpointCredentials,
+  sessionConfig: SessionConfig,
   options: {
     keepaliveInterval: number
     readyTimeout: number
-    useLegacyAlgorithms: boolean
+    forceLegacy: boolean
     sock?: NodeJS.ReadWriteStream
   }
 ): Promise<ConnectConfig> {
@@ -160,9 +112,10 @@ async function buildConnectConfig(
     keepaliveInterval: options.keepaliveInterval,
     keepaliveCountMax: 4,
     tryKeyboard: true,
-    algorithms: (options.useLegacyAlgorithms
-      ? getLegacyAlgorithms()
-      : getDefaultAlgorithms()) as ConnectConfig['algorithms']
+    algorithms: resolveAlgorithmsForSession(
+      sessionConfig,
+      options.forceLegacy
+    ) as ConnectConfig['algorithms']
   }
 
   if (options.sock) {
@@ -195,7 +148,8 @@ async function buildConnectConfig(
 
 function connectSingleClient(
   creds: EndpointCredentials,
-  cfg: ConnectConfig
+  cfg: ConnectConfig,
+  onTrace?: (msg: string) => void
 ): Promise<SshClient> {
   return new Promise<SshClient>((resolve, reject) => {
     const client = new Client()
@@ -213,6 +167,7 @@ function connectSingleClient(
     }
 
     client.on('keyboard-interactive', (_name, _instructions, _lang, prompts, finish) => {
+      onTrace?.(`Keyboard-Interactive 验证 (${prompts.length} 个提示)`)
       const answers = prompts.map(() => creds.password || '')
       finish(answers)
     })
@@ -236,7 +191,6 @@ function connectSingleClient(
 
     try {
       client.connect(cfg)
-      // Enforce TCP_NODELAY before handshake completes as well
       tuneClientSocket(client)
     } catch (err) {
       fail(err instanceof Error ? err : new Error(String(err)))
@@ -246,16 +200,23 @@ function connectSingleClient(
 
 async function connectEndpointWithRetry(
   creds: EndpointCredentials,
+  sessionConfig: SessionConfig,
   params: {
     keepaliveInterval: number
     readyTimeout: number
     proxy?: ProxyConfig
     upstream?: SshClient
+    onTrace?: (msg: string) => void
   }
-): Promise<{ client: SshClient; usedLegacyAlgorithms: boolean }> {
-  const attempt = async (useLegacyAlgorithms: boolean): Promise<SshClient> => {
+): Promise<{ client: SshClient; usedLegacyAlgorithms: boolean; tcpLatencyMs: number }> {
+  const startLegacy = shouldStartWithLegacy({ ...sessionConfig, host: creds.host, port: creds.port })
+
+  const attempt = async (forceLegacy: boolean): Promise<{ client: SshClient; tcpLatencyMs: number }> => {
     let sock: NodeJS.ReadWriteStream | undefined
+    let tcpLatencyMs = 0
+
     if (params.upstream) {
+      const t0 = performance.now()
       sock = await new Promise<ClientChannel>((resolve, reject) => {
         params.upstream!.forwardOut(
           '127.0.0.1',
@@ -273,30 +234,31 @@ async function connectEndpointWithRetry(
           }
         )
       })
-    } else if (params.proxy && params.proxy.type !== 'none') {
-      sock = await openProxySocket(
-        creds.host,
-        creds.port || 22,
-        params.proxy,
-        params.readyTimeout
-      )
+      tcpLatencyMs = Math.round((performance.now() - t0) * 100) / 100
+      params.onTrace?.(`跳板机隧道就绪 -> ${creds.host}:${creds.port || 22} (${tcpLatencyMs}ms)`)
     } else {
-      // Open kernel TCP socket directly with noDelay: true before SSH handshake
-      sock = await openLowLatencyTcpSocket(
-        creds.host,
-        creds.port || 22,
-        params.readyTimeout
+      const fast = await openFastSocket({
+        host: creds.host,
+        port: creds.port || 22,
+        timeoutMs: params.readyTimeout,
+        proxy: params.proxy
+      })
+      sock = fast.socket
+      tcpLatencyMs = fast.tcpLatencyMs
+      params.onTrace?.(
+        `TCP 已建立 (${fast.resolvedAddress}:${creds.port || 22}, ${tcpLatencyMs}ms, DNS${fast.dnsCached ? '命中缓存' : '实时解析'}, TCP_NODELAY=ON)`
       )
     }
 
     try {
-      const cfg = await buildConnectConfig(creds, {
+      const cfg = await buildConnectConfig(creds, sessionConfig, {
         keepaliveInterval: params.keepaliveInterval,
         readyTimeout: params.readyTimeout,
-        useLegacyAlgorithms,
+        forceLegacy,
         sock
       })
-      return await connectSingleClient(creds, cfg)
+      const client = await connectSingleClient(creds, cfg, params.onTrace)
+      return { client, tcpLatencyMs }
     } catch (err) {
       if (sock && 'destroy' in sock && typeof sock.destroy === 'function') {
         sock.destroy()
@@ -306,24 +268,39 @@ async function connectEndpointWithRetry(
   }
 
   try {
-    const client = await attempt(false)
-    return { client, usedLegacyAlgorithms: false }
+    if (startLegacy) {
+      params.onTrace?.('启用网络/安全设备一步兼容算法包（免二次握手）')
+    }
+    const { client, tcpLatencyMs } = await attempt(startLegacy)
+    return { client, usedLegacyAlgorithms: startLegacy, tcpLatencyMs }
   } catch (err) {
-    if (canRetryWithLegacyAlgorithms(err)) {
-      const client = await attempt(true)
-      return { client, usedLegacyAlgorithms: true }
+    if (!startLegacy && canRetryWithLegacyAlgorithms(err)) {
+      params.onTrace?.('检测到老旧设备加密套件，自动回退兼容算法并记住该主机')
+      markHostNeedsLegacy(creds.host, creds.port || 22)
+      const { client, tcpLatencyMs } = await attempt(true)
+      return { client, usedLegacyAlgorithms: true, tcpLatencyMs }
     }
     throw err
   }
 }
 
-async function establishConnectionChain(config: SessionConfig): Promise<{
+async function establishConnectionChain(
+  config: SessionConfig,
+  onTrace?: (msg: string) => void
+): Promise<{
   client: SshClient
   upstreams: SshClient[]
   usedLegacyAlgorithms: boolean
+  tcpLatencyMs: number
 }> {
-  const keepaliveInterval = config.keepaliveInterval ?? 15000
-  const readyTimeout = config.readyTimeout ?? 20000
+  const kaSec = config.keepalive?.intervalSec
+  const keepaliveInterval =
+    config.keepalive?.enabled === false
+      ? 0
+      : kaSec
+        ? Math.max(5, kaSec) * 1000
+        : (config.keepaliveInterval ?? 15000)
+  const readyTimeout = config.readyTimeout ?? 15000
   const hops: JumpHostConfig[] = (config.jumpHosts || []).filter(
     (h) => h.host && h.host.trim()
   )
@@ -340,12 +317,14 @@ async function establishConnectionChain(config: SessionConfig): Promise<{
 
   const upstreams: SshClient[] = []
   let usedLegacy = false
+  let lastTcpMs = 0
 
   try {
     let currentClient: SshClient | undefined
 
     for (let i = 0; i < hops.length; i++) {
       const hop = hops[i]
+      onTrace?.(`连接跳板机 #${i + 1}: ${hop.username}@${hop.host}:${hop.port || 22}`)
       const res = await connectEndpointWithRetry(
         {
           host: hop.host.trim(),
@@ -357,31 +336,37 @@ async function establishConnectionChain(config: SessionConfig): Promise<{
           privateKey: hop.privateKey,
           passphrase: hop.passphrase
         },
+        config,
         {
           keepaliveInterval,
           readyTimeout,
           proxy: i === 0 ? config.proxy : undefined,
-          upstream: currentClient
+          upstream: currentClient,
+          onTrace
         }
       )
       if (currentClient) upstreams.push(currentClient)
       currentClient = res.client
       usedLegacy = usedLegacy || res.usedLegacyAlgorithms
+      lastTcpMs = res.tcpLatencyMs
     }
 
-    const finalRes = await connectEndpointWithRetry(target, {
+    const finalRes = await connectEndpointWithRetry(target, config, {
       keepaliveInterval,
       readyTimeout,
       proxy: hops.length === 0 ? config.proxy : undefined,
-      upstream: currentClient
+      upstream: currentClient,
+      onTrace
     })
     if (currentClient) upstreams.push(currentClient)
     usedLegacy = usedLegacy || finalRes.usedLegacyAlgorithms
+    lastTcpMs = finalRes.tcpLatencyMs
 
     return {
       client: finalRes.client,
       upstreams,
-      usedLegacyAlgorithms: usedLegacy
+      usedLegacyAlgorithms: usedLegacy,
+      tcpLatencyMs: lastTcpMs
     }
   } catch (err) {
     for (const conn of upstreams) {
@@ -395,42 +380,38 @@ async function establishConnectionChain(config: SessionConfig): Promise<{
   }
 }
 
-export interface SshSessionCallbacks {
-  onData: (data: string) => void
-  onStatus: (status: SessionStatus, error?: string) => void
-  onCwd?: (cwd: string) => void
-}
+export type SshSessionCallbacks = SessionCallbacks
 
-// Detect OSC 7 working directory escape sequence: ESC ] 7 ; file://host/path BEL/ST
-const OSC7_REGEX = /\x1b\]7;file:\/\/[^/]*(\/[^\x07\x1b]*)(?:\x07|\x1b\\)/g
-
-export class SshSession {
+export class SshSession implements RemoteSession {
   public readonly tabId: string
+  public readonly protocol = 'ssh' as const
   public readonly config: SessionConfig
+
   private client: SshClient | null = null
   private upstreams: SshClient[] = []
   private channel: ClientChannel | null = null
-  private callbacks: SshSessionCallbacks
+  private tunnelManager: SshTunnelManager | null = null
+  private keepaliveStringTimer: NodeJS.Timeout | null = null
+  private readonly pipeline: TerminalPipeline
+  private readonly callbacks: SessionCallbacks
   private closed = false
-  private encode: string
-  private isUtf8: boolean
-  private decoder = new StringDecoder('utf8')
-  private lastCwd = ''
-
-  // Adaptive output pipeline state (uses setImmediate only for massive floods, never 15.6ms Windows setTimeout)
-  private pendingOutput = ''
-  private flushImmediate: NodeJS.Immediate | null = null
-  private unackedBytes = 0
-  private channelPaused = false
   private lastCols = 0
   private lastRows = 0
 
-  constructor(tabId: string, config: SessionConfig, callbacks: SshSessionCallbacks) {
+  constructor(tabId: string, config: SessionConfig, callbacks: SessionCallbacks) {
     this.tabId = tabId
     this.config = config
     this.callbacks = callbacks
-    this.encode = (config.encode || 'utf-8').toLowerCase()
-    this.isUtf8 = UTF8_ALIASES.has(this.encode)
+    this.pipeline = new TerminalPipeline(config, {
+      onData: callbacks.onData,
+      onCwd: callbacks.onCwd,
+      onTrace: callbacks.onTrace,
+      onBell: callbacks.onBell,
+      onZmodemDetect: callbacks.onZmodemDetect,
+      sendRaw: (data) => this.writeRaw(typeof data === 'string' ? Buffer.from(data, 'utf8') : data),
+      pauseSource: () => this.channel?.pause(),
+      resumeSource: () => this.channel?.resume()
+    })
   }
 
   getConnection(): SshClient {
@@ -444,42 +425,17 @@ export class SshSession {
     return !!this.client && !this.closed
   }
 
-  private flushOutput(): void {
-    if (this.flushImmediate) {
-      clearImmediate(this.flushImmediate)
-      this.flushImmediate = null
-    }
-    if (!this.pendingOutput || this.closed) return
-    const batch = this.pendingOutput
-    this.pendingOutput = ''
-
-    this.unackedBytes += batch.length
-    if (this.unackedBytes >= HIGH_WATERMARK_BYTES && !this.channelPaused && this.channel) {
-      this.channelPaused = true
-      this.channel.pause()
-    }
-
-    this.callbacks.onData(batch)
-  }
-
-  ackOutput(bytes: number): void {
-    if (this.closed || bytes <= 0) return
-    this.unackedBytes = Math.max(0, this.unackedBytes - bytes)
-    if (this.channelPaused && this.unackedBytes <= LOW_WATERMARK_BYTES && this.channel) {
-      this.channelPaused = false
-      this.channel.resume()
-    }
-  }
-
-  async connect(
-    cols = 100,
-    rows = 30
-  ): Promise<{ usedLegacyAlgorithms: boolean; latencyMs: number }> {
-    const startTs = Date.now()
+  async connect(cols = 100, rows = 30): Promise<SessionConnectSummary> {
+    const startTs = performance.now()
     this.callbacks.onStatus('connecting')
+    this.pipeline.trace(
+      'connect',
+      `SSH 连接 ${this.config.username}@${this.config.host}:${this.config.port || 22} (设备模板=${this.config.deviceProfile || 'auto'})`
+    )
 
-    const { client, upstreams, usedLegacyAlgorithms } = await establishConnectionChain(
-      this.config
+    const { client, upstreams, usedLegacyAlgorithms, tcpLatencyMs } = await establishConnectionChain(
+      this.config,
+      (m) => this.pipeline.trace('ssh', m)
     )
 
     if (this.closed) {
@@ -491,7 +447,6 @@ export class SshSession {
     this.client = client
     this.upstreams = upstreams
 
-    // Ensure TCP_NODELAY on every socket in the chain (direct + jump hosts)
     tuneClientSocket(client)
     for (const upstream of upstreams) {
       tuneClientSocket(upstream)
@@ -499,14 +454,14 @@ export class SshSession {
 
     client.on('error', (err) => {
       if (!this.closed) {
+        this.pipeline.trace('ssh', `SSH 错误: ${err.message}`)
         this.callbacks.onStatus('error', err.message)
       }
     })
 
     client.on('close', () => {
       if (!this.closed) {
-        this.closed = true
-        this.callbacks.onStatus('disconnected')
+        this.disconnect()
       }
     })
 
@@ -515,15 +470,16 @@ export class SshSession {
     this.lastCols = initCols
     this.lastRows = initRows
 
+    const termType = this.config.terminal?.termType || 'xterm-256color'
     const shellWindow = {
-      term: 'xterm-256color',
+      term: termType,
       cols: initCols,
       rows: initRows
     }
 
     const shellOpts = {
       env: {
-        TERM: 'xterm-256color',
+        TERM: termType,
         LANG: 'en_US.UTF-8',
         LC_CTYPE: 'en_US.UTF-8'
       }
@@ -543,6 +499,7 @@ export class SshSession {
         })
       })
 
+    const shellStart = performance.now()
     try {
       this.channel = await openShell()
     } catch (err) {
@@ -556,79 +513,77 @@ export class SshSession {
         throw err
       }
     }
+    const shellMs = Math.round((performance.now() - shellStart) * 100) / 100
+    this.pipeline.trace('ssh', `交互式 PTY Shell 就绪 (term=${termType}, ${shellMs}ms)`)
 
-    const handleOutput = (chunk: Buffer) => {
-      if (this.closed || chunk.length === 0) return
-
-      const text = this.isUtf8
-        ? this.decoder.write(chunk)
-        : iconv.decode(chunk, this.encode)
-
-      if (!text) return
-
-      // Fast O(1) guard: skip regex entirely for 99.99% of terminal packets
-      if (this.callbacks.onCwd && text.includes('\x1b]7;')) {
-        OSC7_REGEX.lastIndex = 0
-        let match: RegExpExecArray | null
-        while ((match = OSC7_REGEX.exec(text)) !== null) {
-          try {
-            const decodedPath = decodeURIComponent(match[1])
-            if (decodedPath && decodedPath !== this.lastCwd) {
-              this.lastCwd = decodedPath
-              this.callbacks.onCwd(decodedPath)
-            }
-          } catch {
-            // ignore malformed URI
-          }
-        }
-      }
-
-      // Zero-timer interactive fast path: flush EVERY interactive chunk immediately (0ms).
-      // Never use Windows setTimeout (15.6ms OS tick granularity) on terminal output.
-      if (!this.pendingOutput && text.length <= INTERACTIVE_IMMEDIATE_BYTES) {
-        this.unackedBytes += text.length
-        if (this.unackedBytes >= HIGH_WATERMARK_BYTES && !this.channelPaused && this.channel) {
-          this.channelPaused = true
-          this.channel.pause()
-        }
-        this.callbacks.onData(text)
-        return
-      }
-
-      // Large burst coalescing via setImmediate (same tick cycle, <1ms)
-      this.pendingOutput += text
-      if (this.pendingOutput.length >= MAX_BATCH_CHARS) {
-        this.flushOutput()
-      } else if (!this.flushImmediate) {
-        this.flushImmediate = setImmediate(() => this.flushOutput())
+    // Start session logging if enabled
+    let logFilePath: string | undefined
+    if (this.config.logging?.enabled && this.config.logging?.autoStart !== false) {
+      try {
+        logFilePath = await this.pipeline.startLogging()
+      } catch (err) {
+        this.pipeline.trace('log', `日志启动失败: ${err instanceof Error ? err.message : String(err)}`)
       }
     }
 
-    this.channel.on('data', handleOutput)
-    this.channel.stderr?.on('data', handleOutput)
+    // Start configured SSH tunnels (-L / -R / -D) asynchronously or immediately
+    let tunnels: SshTunnelRuntimeStatus[] = []
+    if (this.config.sshTunnels?.some((r) => r.enabled !== false)) {
+      this.tunnelManager = new SshTunnelManager(client, (m) => this.pipeline.trace('tunnel', m))
+      tunnels = await this.tunnelManager.startRules(this.config.sshTunnels)
+    }
+
+    const onChunk = (chunk: Buffer) => this.pipeline.pushRaw(chunk)
+    this.channel.on('data', onChunk)
+    this.channel.stderr?.on('data', onChunk)
     this.channel.on('close', () => {
-      this.flushOutput()
+      this.pipeline.flushOutput()
       if (!this.closed) {
         this.disconnect()
       }
     })
 
-    const latencyMs = Date.now() - startTs
+    // Optional in-band keepalive string (vital for network/security devices with VTY idle-timeout)
+    if (this.config.keepalive?.enabled !== false && this.config.keepalive?.sendString) {
+      const sec = Math.max(5, this.config.keepalive.intervalSec ?? 30)
+      const str = this.config.keepalive.sendString
+        .replace(/\\r/g, '\r')
+        .replace(/\\n/g, '\n')
+        .replace(/\\0/g, '\0')
+      this.keepaliveStringTimer = setInterval(() => {
+        if (!this.channel || this.closed) return
+        this.channel.write(this.pipeline.encodeString(str))
+      }, sec * 1000)
+    }
+
+    const latencyMs = Math.round((performance.now() - startTs) * 100) / 100
+    this.pipeline.trace(
+      'connect',
+      `SSH 会话连接完成，总耗时 ${latencyMs}ms (TCP ${tcpLatencyMs}ms · Shell ${shellMs}ms)`
+    )
     this.callbacks.onStatus('connected')
-    return { usedLegacyAlgorithms, latencyMs }
+    return { usedLegacyAlgorithms, latencyMs, tcpLatencyMs, logFilePath, tunnels }
   }
 
   write(data: string): void {
     if (!this.channel || this.closed || !data) return
-    if (this.isUtf8) {
-      this.channel.write(Buffer.from(data, 'utf8'))
-      return
+    if (this.config.terminal?.localEcho === 'on') {
+      this.callbacks.onData(data === '\r' ? '\r\n' : data)
     }
-    try {
-      this.channel.write(iconv.encode(data, this.encode))
-    } catch {
-      this.channel.write(Buffer.from(data, 'utf8'))
-    }
+    const nl = this.config.terminal?.newlineMode
+    let text = data
+    if (nl === 'crlf' && data === '\r') text = '\r\n'
+    else if (nl === 'lf' && data === '\r') text = '\n'
+    this.channel.write(this.pipeline.encodeString(text))
+  }
+
+  writeRaw(buf: Buffer): void {
+    if (!this.channel || this.closed || buf.length === 0) return
+    this.channel.write(buf)
+  }
+
+  ackOutput(bytes: number): void {
+    this.pipeline.ackOutput(bytes)
   }
 
   resize(cols: number, rows: number): void {
@@ -641,18 +596,47 @@ export class SshSession {
     this.channel.setWindow(safeRows, safeCols, 0, 0)
   }
 
-  disconnect(): void {
-    if (this.flushImmediate) {
-      clearImmediate(this.flushImmediate)
-      this.flushImmediate = null
+  getTraces(): ProtocolTraceEntry[] {
+    return this.pipeline.getTraces()
+  }
+
+  getTunnels(): SshTunnelRuntimeStatus[] {
+    return this.tunnelManager?.getStatuses() || []
+  }
+
+  async toggleLogging(enabled?: boolean): Promise<{ active: boolean; filePath?: string }> {
+    const next = enabled ?? !this.pipeline.isLoggingActive()
+    if (next) {
+      const filePath = await this.pipeline.startLogging()
+      return { active: true, filePath }
     }
-    this.pendingOutput = ''
-    this.unackedBytes = 0
-    this.channelPaused = false
+    this.pipeline.stopLogging()
+    return { active: false, filePath: this.pipeline.getLogFilePath() }
+  }
+
+  setRawInterceptor(fn: ((chunk: Buffer) => void) | null): void {
+    this.pipeline.setRawInterceptor(fn)
+  }
+
+  trace(category: ProtocolTraceEntry['category'], message: string): void {
+    this.pipeline.trace(category, message)
+  }
+
+  disconnect(): void {
+    if (this.keepaliveStringTimer) {
+      clearInterval(this.keepaliveStringTimer)
+      this.keepaliveStringTimer = null
+    }
+    if (this.tunnelManager) {
+      this.tunnelManager.close()
+      this.tunnelManager = null
+    }
 
     if (this.closed && !this.client && !this.upstreams.length) return
     const wasClosed = this.closed
     this.closed = true
+    this.pipeline.dispose()
+
     try {
       this.channel?.end()
       this.channel?.destroy()
@@ -684,10 +668,10 @@ export class SshSession {
 }
 
 export async function testSshConnection(config: SessionConfig): Promise<TestConnectionResult> {
-  const start = Date.now()
+  const start = performance.now()
   try {
     const { client, upstreams, usedLegacyAlgorithms } = await establishConnectionChain(config)
-    const latencyMs = Date.now() - start
+    const latencyMs = Math.round((performance.now() - start) * 100) / 100
     try {
       client.end()
     } catch {

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
+import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -23,8 +24,14 @@ test.before(async () => {
     entry,
     `
 export * from ${JSON.stringify(path.join(root, 'electron/core/ssh-algorithms.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/fast-socket.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/terminal-pipeline.ts'))}
 export * from ${JSON.stringify(path.join(root, 'electron/core/workspace-store.ts'))}
 export * from ${JSON.stringify(path.join(root, 'electron/core/ssh-session.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/telnet-session.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/rlogin-session.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/serial-session.ts'))}
+export * from ${JSON.stringify(path.join(root, 'electron/core/modem-transfer.ts'))}
 export * from ${JSON.stringify(path.join(root, 'electron/core/sftp-service.ts'))}
 export * from ${JSON.stringify(path.join(root, 'electron/core/transfer-manager.ts'))}
 export * from ${JSON.stringify(path.join(root, 'electron/core/local-fs.ts'))}
@@ -42,7 +49,7 @@ export * from ${JSON.stringify(path.join(root, 'electron/core/updater.ts'))}
     platform: 'node',
     target: 'node20',
     format: 'cjs',
-    external: ['@electerm/ssh2', 'diffie-hellman', 'iconv-lite', 'socks', 'mysql2', 'pg', 'pg-native', 'oracledb', 'ioredis', 'dmdb', 'mssql', 'tedious', '@justybase/db2']
+    external: ['@electerm/ssh2', 'diffie-hellman', 'iconv-lite', 'socks', 'mysql2', 'pg', 'pg-native', 'oracledb', 'ioredis', 'dmdb', 'mssql', 'tedious', '@justybase/db2', 'serialport', '@serialport/bindings-cpp']
   })
 
   core = require(testBundleFile)
@@ -542,4 +549,282 @@ test('msi-project-created hook patches WiX UI to always show InstallDirDlg for c
       '<Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallScopeDlg" Order="2">NOT Installed</Publish>'
     )
   )
+})
+
+test('network/security device profiles use one-shot legacy SSH algorithms and keyword highlighting', () => {
+  const ciscoCfg = {
+    id: 'c1',
+    name: 'Cisco-Core',
+    groupId: null,
+    protocol: 'ssh',
+    deviceProfile: 'cisco-ios',
+    host: '10.0.0.1',
+    port: 22,
+    username: 'admin',
+    authType: 'password',
+    appearance: { highlightPreset: 'network-security' },
+    createdAt: 0,
+    updatedAt: 0
+  }
+  assert.equal(core.shouldStartWithLegacy(ciscoCfg), true)
+  const alg = core.resolveAlgorithmsForSession(ciscoCfg)
+  assert.ok(alg.kex.includes('diffie-hellman-group1-sha1'))
+  assert.ok(alg.cipher.includes('aes128-cbc'))
+  assert.ok(alg.serverHostKey.includes('ssh-rsa'))
+
+  const rules = core.compileHighlightRules(ciscoCfg)
+  const highlighted = core.applyKeywordHighlights(
+    'Interface GigabitEthernet0/0/1 is UP, peer 10.20.1.1 DENIED packet',
+    rules
+  )
+  assert.ok(highlighted.includes('\x1b[1;32mUP\x1b[0m'))
+  assert.ok(highlighted.includes('\x1b[1;31mDENIED\x1b[0m'))
+  assert.ok(highlighted.includes('\x1b[36mGigabitEthernet0/0/1\x1b[0m'))
+  assert.ok(highlighted.includes('\x1b[36m10.20.1.1\x1b[0m'))
+})
+
+test('TelnetSession connects in <100ms, handles RFC 854 IAC/NAWS/TTYPE, login scripts, and logging', async () => {
+  const receivedFromClient = []
+  let sawNaws = false
+  let sawTtype = false
+
+  const server = net.createServer((sock) => {
+    sock.setNoDelay(true)
+    // Ask client for NAWS, TTYPE, and announce remote ECHO
+    sock.write(Buffer.from([255, 253, 31, 255, 253, 24, 255, 251, 1]))
+    // Request TTYPE SEND
+    sock.write(Buffer.from([255, 250, 24, 1, 255, 240]))
+    sock.write('Huawei VRP\r\nUsername:')
+
+    let stage = 'user'
+    sock.on('data', (chunk) => {
+      if (chunk.includes(Buffer.from([255, 250, 31]))) sawNaws = true
+      if (chunk.includes(Buffer.from('vt100', 'ascii'))) sawTtype = true
+      const text = chunk.toString('utf8').replace(/\xff[\xfa-\xfe].?/g, '')
+      if (!text) return
+      receivedFromClient.push(text)
+      if (stage === 'user' && text.includes('netadmin')) {
+        stage = 'pass'
+        sock.write('\r\nPassword:')
+      } else if (stage === 'pass' && text.includes('SecretPass')) {
+        stage = 'cli'
+        sock.write('\r\n<Core-Switch>')
+      } else if (stage === 'cli' && text.includes('screen-length 0 temporary')) {
+        stage = 'done'
+        sock.write('\r\nInfo: The configuration takes effect.\r\nInterface GigabitEthernet0/0/1 UP\r\n<Core-Switch>')
+      }
+    })
+  })
+
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const port = server.address().port
+  const logDir = path.join(tmpDir, 'telnet-logs')
+  let output = ''
+
+  const session = new core.TelnetSession(
+    'tel-1',
+    {
+      id: 'tel-cfg',
+      name: 'Huawei-Telnet',
+      groupId: null,
+      protocol: 'telnet',
+      host: '127.0.0.1',
+      port,
+      username: 'netadmin',
+      password: 'SecretPass',
+      authType: 'password',
+      terminal: { termType: 'vt100' },
+      appearance: { highlightPreset: 'network-security' },
+      loginPrompts: { enabled: true },
+      loginScripts: [
+        { id: 's1', expect: '<[^>]+>\\s*$', send: 'screen-length 0 temporary', isRegex: true, delayMs: 10, enabled: true }
+      ],
+      logging: { enabled: true, autoStart: true, directory: logDir, timestamp: true, stripAnsi: true },
+      createdAt: 0,
+      updatedAt: 0
+    },
+    {
+      onData: (d) => { output += d },
+      onStatus: () => {}
+    }
+  )
+
+  try {
+    const res = await session.connect(120, 40)
+    console.log(`[benchmark] Telnet connect latency: ${res.latencyMs}ms (TCP ${res.tcpLatencyMs}ms)`)
+    assert.ok(res.latencyMs < 100, `Expected Telnet connect <100ms, got ${res.latencyMs}ms`)
+    assert.ok(res.logFilePath)
+
+    // Wait for auto-login + expect/send script to finish
+    for (let i = 0; i < 40; i++) {
+      if (output.includes('The configuration takes effect')) break
+      await new Promise((r) => setTimeout(r, 25))
+    }
+
+    assert.ok(sawNaws, 'Expected Telnet NAWS subnegotiation')
+    assert.ok(sawTtype, 'Expected Telnet TTYPE vt100 reply')
+    assert.ok(output.includes('The configuration takes effect'))
+    assert.ok(output.includes('\x1b[1;32mUP\x1b[0m'), 'Expected network keyword highlighting')
+
+    session.disconnect()
+    await new Promise((r) => setTimeout(r, 50))
+    const logContent = await fs.readFile(res.logFilePath, 'utf8')
+    assert.ok(logContent.includes('The configuration takes effect'))
+    assert.ok(!logContent.includes('\x1b['), 'Expected ANSI codes stripped from session log')
+  } finally {
+    session.disconnect()
+    server.close()
+  }
+})
+
+test('RloginSession completes RFC 1282 handshake and connects in <100ms', async () => {
+  let receivedHandshake = ''
+  const server = net.createServer((sock) => {
+    sock.setNoDelay(true)
+    let handshaked = false
+    sock.on('data', (chunk) => {
+      if (!handshaked) {
+        receivedHandshake += chunk.toString('utf8')
+        if (receivedHandshake.split('\0').length >= 5) {
+          handshaked = true
+          sock.write(Buffer.concat([Buffer.from([0x00]), Buffer.from('Rlogin Ready\r\n')]))
+        }
+        return
+      }
+      let data = chunk
+      if (data.length >= 12 && data[0] === 0xff && data[1] === 0xff && data[2] === 0x73 && data[3] === 0x73) {
+        data = data.subarray(12)
+      }
+      if (data.length > 0) {
+        sock.write(Buffer.concat([Buffer.from('RLOGIN_ECHO:'), data]))
+      }
+    })
+  })
+
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const port = server.address().port
+  let output = ''
+
+  const session = new core.RloginSession(
+    'rlg-1',
+    {
+      id: 'rlg-cfg',
+      name: 'Legacy-Unix',
+      groupId: null,
+      protocol: 'rlogin',
+      host: '127.0.0.1',
+      port,
+      username: 'opsadmin',
+      authType: 'password',
+      terminal: { termType: 'vt100' },
+      createdAt: 0,
+      updatedAt: 0
+    },
+    {
+      onData: (d) => { output += d },
+      onStatus: () => {}
+    }
+  )
+
+  try {
+    const res = await session.connect(100, 32)
+    console.log(`[benchmark] Rlogin connect latency: ${res.latencyMs}ms (TCP ${res.tcpLatencyMs}ms)`)
+    assert.ok(res.latencyMs < 100, `Expected Rlogin connect <100ms, got ${res.latencyMs}ms`)
+    assert.ok(receivedHandshake.includes('\0opsadmin\0vt100/38400\0'))
+
+    session.write('uname\r')
+    for (let i = 0; i < 20; i++) {
+      if (output.includes('RLOGIN_ECHO:uname')) break
+      await new Promise((r) => setTimeout(r, 20))
+    }
+    assert.ok(output.includes('RLOGIN_ECHO:uname'))
+  } finally {
+    session.disconnect()
+    server.close()
+  }
+})
+
+test('ModemTransferManager transfers binary files cleanly via XMODEM-1K, YMODEM, and ZMODEM', async () => {
+  const createLoopbackPair = () => {
+    let interceptA = null
+    let interceptB = null
+    const makeSession = (tabId, isA) => ({
+      tabId,
+      protocol: 'serial',
+      writeRaw(buf) {
+        const copy = Buffer.from(buf)
+        setImmediate(() => {
+          if (isA) interceptB?.(copy)
+          else interceptA?.(copy)
+        })
+      },
+      setRawInterceptor(fn) {
+        if (isA) interceptA = fn
+        else interceptB = fn
+      },
+      trace() {}
+    })
+    return [makeSession('a', true), makeSession('b', false)]
+  }
+
+  const payload = crypto.randomBytes(3500)
+  const srcPath = path.join(tmpDir, 'firmware.bin')
+  await fs.writeFile(srcPath, payload)
+  const expectedHash = crypto.createHash('sha256').update(payload).digest('hex')
+
+  // 1. YMODEM (preserves exact byte size + filename)
+  {
+    const [sessA, sessB] = createLoopbackPair()
+    const mgrA = new core.ModemTransferManager(() => {})
+    const mgrB = new core.ModemTransferManager(() => {})
+    const recvDir = path.join(tmpDir, 'ymodem-out')
+    await fs.mkdir(recvDir, { recursive: true })
+    const [sendRes, recvRes] = await Promise.all([
+      mgrA.sendFile(sessA, 'ymodem', srcPath, 1024),
+      mgrB.receiveFile(sessB, 'ymodem', recvDir)
+    ])
+    assert.equal(sendRes.ok, true, sendRes.error)
+    assert.equal(recvRes.ok, true, recvRes.error)
+    const got = await fs.readFile(recvRes.savedPath)
+    assert.equal(crypto.createHash('sha256').update(got).digest('hex'), expectedHash)
+  }
+
+  // 2. ZMODEM (rz / sz framing + ZDLE escaping + CRC-16)
+  {
+    const [sessA, sessB] = createLoopbackPair()
+    const mgrA = new core.ModemTransferManager(() => {})
+    const mgrB = new core.ModemTransferManager(() => {})
+    const recvDir = path.join(tmpDir, 'zmodem-out')
+    await fs.mkdir(recvDir, { recursive: true })
+    const [sendRes, recvRes] = await Promise.all([
+      mgrA.sendFile(sessA, 'zmodem', srcPath, 1024),
+      mgrB.receiveFile(sessB, 'zmodem', recvDir)
+    ])
+    assert.equal(sendRes.ok, true, sendRes.error)
+    assert.equal(recvRes.ok, true, recvRes.error)
+    const got = await fs.readFile(recvRes.savedPath)
+    assert.equal(crypto.createHash('sha256').update(got).digest('hex'), expectedHash)
+  }
+
+  // 3. XMODEM-1K (1024-byte blocks with 0x1A padding)
+  {
+    const exact1kPayload = crypto.randomBytes(2048)
+    const xSrc = path.join(tmpDir, 'xmodem-2k.bin')
+    const xDst = path.join(tmpDir, 'xmodem-out.bin')
+    await fs.writeFile(xSrc, exact1kPayload)
+    const [sessA, sessB] = createLoopbackPair()
+    const mgrA = new core.ModemTransferManager(() => {})
+    const mgrB = new core.ModemTransferManager(() => {})
+    const [sendRes, recvRes] = await Promise.all([
+      mgrA.sendFile(sessA, 'xmodem', xSrc, 1024),
+      mgrB.receiveFile(sessB, 'xmodem', xDst)
+    ])
+    assert.equal(sendRes.ok, true, sendRes.error)
+    assert.equal(recvRes.ok, true, recvRes.error)
+    const got = await fs.readFile(xDst)
+    assert.equal(
+      crypto.createHash('sha256').update(got).digest('hex'),
+      crypto.createHash('sha256').update(exact1kPayload).digest('hex')
+    )
+  }
 })

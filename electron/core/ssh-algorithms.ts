@@ -1,10 +1,16 @@
 /**
- * SSH2 algorithm compatibility layer.
+ * SSH2 algorithm compatibility & one-shot network/security device negotiation layer.
  * Adapted from electerm/src/app/server/ssh2-alg.js & ssh2-supported.js (MIT License).
- * Patches Node crypto DH helpers before loading @electerm/ssh2 constants so legacy
- * Diffie-Hellman groups work smoothly under modern OpenSSL 3 runtimes.
+ *
+ * Performance optimization for <100ms connect latency:
+ *   - Network/security device profiles (Cisco IOS, Huawei VRP, H3C Comware, Ruijie,
+ *     Juniper, Fortinet, Sangfor, Hillstone, PaloAlto) use a unified one-shot modern+legacy
+ *     KEXINIT proposal so legacy gear succeeds on the FIRST handshake (no wasted 2nd TCP/SSH retry).
+ *   - In-memory host algorithm cache remembers legacy hosts automatically after first negotiation.
  */
 import nodeCrypto from 'node:crypto'
+import type { NetworkDeviceProfile, SessionConfig } from '../../src/shared/types'
+
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const browserDH = require('diffie-hellman/browser')
 
@@ -40,7 +46,17 @@ export interface SshAlgorithms {
   compress?: string[]
 }
 
-export function getDefaultAlgorithms(): SshAlgorithms {
+export function getSupportedAlgorithmCatalog(): Required<SshAlgorithms> {
+  return {
+    kex: [...SUPPORTED_KEX],
+    cipher: [...SUPPORTED_CIPHER],
+    serverHostKey: [...SUPPORTED_SERVER_HOST_KEY],
+    hmac: [...SUPPORTED_MAC],
+    compress: [...SUPPORTED_COMPRESSION]
+  }
+}
+
+export function getDefaultAlgorithms(compression = false): SshAlgorithms {
   return {
     kex: onlySupported(
       [
@@ -78,13 +94,16 @@ export function getDefaultAlgorithms(): SshAlgorithms {
       ],
       SUPPORTED_MAC
     ),
-    compress: onlySupported(['none', 'zlib@openssh.com', 'zlib'], SUPPORTED_COMPRESSION)
+    compress: onlySupported(
+      compression ? ['zlib@openssh.com', 'zlib', 'none'] : ['none', 'zlib@openssh.com', 'zlib'],
+      SUPPORTED_COMPRESSION
+    )
   }
 }
 
-export function getLegacyAlgorithms(): SshAlgorithms {
+export function getLegacyAlgorithms(compression = false): SshAlgorithms {
   return {
-    ...getDefaultAlgorithms(),
+    ...getDefaultAlgorithms(compression),
     cipher: onlySupported(
       [
         'aes128-ctr',
@@ -119,6 +138,60 @@ export function getLegacyAlgorithms(): SshAlgorithms {
       SUPPORTED_SERVER_HOST_KEY
     )
   }
+}
+
+const NETWORK_PROFILES = new Set<NetworkDeviceProfile>([
+  'cisco-ios',
+  'huawei-vrp',
+  'h3c-comware',
+  'ruijie-rgos',
+  'juniper-junos',
+  'fortinet',
+  'sangfor',
+  'hillstone',
+  'paloalto'
+])
+
+// In-memory host algorithm cache so legacy network/security devices connect in 1 shot (<100ms)
+const legacyHostCache = new Set<string>()
+
+export function markHostNeedsLegacy(host: string, port: number): void {
+  legacyHostCache.add(`${host.toLowerCase()}:${port}`)
+}
+
+export function shouldStartWithLegacy(config: SessionConfig): boolean {
+  if (config.sshSecurity?.mode === 'network-legacy') return true
+  if (config.deviceProfile && NETWORK_PROFILES.has(config.deviceProfile)) return true
+  return legacyHostCache.has(`${config.host.toLowerCase()}:${config.port || 22}`)
+}
+
+export function resolveAlgorithmsForSession(
+  config: SessionConfig,
+  forceLegacy = false
+): SshAlgorithms {
+  const compression = Boolean(config.sshSecurity?.compression)
+  if (config.sshSecurity?.mode === 'custom') {
+    const base = getLegacyAlgorithms(compression)
+    return {
+      kex: config.sshSecurity.kex?.length
+        ? onlySupported(config.sshSecurity.kex, SUPPORTED_KEX)
+        : base.kex,
+      cipher: config.sshSecurity.cipher?.length
+        ? onlySupported(config.sshSecurity.cipher, SUPPORTED_CIPHER)
+        : base.cipher,
+      hmac: config.sshSecurity.hmac?.length
+        ? onlySupported(config.sshSecurity.hmac, SUPPORTED_MAC)
+        : base.hmac,
+      serverHostKey: config.sshSecurity.serverHostKey?.length
+        ? onlySupported(config.sshSecurity.serverHostKey, SUPPORTED_SERVER_HOST_KEY)
+        : base.serverHostKey,
+      compress: base.compress
+    }
+  }
+  if (forceLegacy || shouldStartWithLegacy(config)) {
+    return getLegacyAlgorithms(compression)
+  }
+  return getDefaultAlgorithms(compression)
 }
 
 const NEGOTIATION_ERRORS = [

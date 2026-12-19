@@ -70,7 +70,16 @@ function transformSessionSecrets(
       password: fn(hop.password),
       passphrase: fn(hop.passphrase),
       privateKey: fn(hop.privateKey)
-    }))
+    })),
+    loginPrompts: session.loginPrompts
+      ? {
+          ...session.loginPrompts,
+          enablePassword: fn(session.loginPrompts.enablePassword)
+        }
+      : undefined,
+    loginScripts: session.loginScripts?.map((rule) =>
+      rule.hideInput ? { ...rule, send: fn(rule.send) || '' } : rule
+    )
   }
 }
 

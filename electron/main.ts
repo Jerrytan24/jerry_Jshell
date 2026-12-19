@@ -1,7 +1,11 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from 'electron'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { SshSession, testSshConnection } from './core/ssh-session'
+import { SshSession } from './core/ssh-session'
+import { createRemoteSession, testRemoteConnection } from './core/session-factory'
+import { listSerialPorts } from './core/serial-session'
+import { ModemTransferManager } from './core/modem-transfer'
+import type { RemoteSession } from './core/session-base'
 import { SftpService } from './core/sftp-service'
 import { TransferManager } from './core/transfer-manager'
 import {
@@ -28,11 +32,14 @@ import type {
 
 let mainWindow: BrowserWindow | null = null
 
-const sessions = new Map<string, SshSession>()
+const sessions = new Map<string, RemoteSession>()
 const sftpService = new SftpService()
 const dbManager = new DbManager()
 const transferManager = new TransferManager((item) => {
   sendToRenderer('transfer:update', item)
+})
+const modemManager = new ModemTransferManager((progress) => {
+  sendToRenderer('modem:progress', progress)
 })
 
 let workspaceStore: WorkspaceStore
@@ -44,12 +51,16 @@ function sendToRenderer(channel: string, payload: unknown): void {
   }
 }
 
-function getActiveSession(tabId: string): SshSession {
+function getActiveSshSession(tabId: string): SshSession {
   const session = sessions.get(tabId)
-  if (!session || !session.isConnected()) {
-    throw new Error('当前会话未连接，请先建立 SSH 连接')
+  if (!session || !(session instanceof SshSession) || !session.isConnected()) {
+    throw new Error('当前会话未建立 SSH 连接，SFTP 仅支持 SSH 协议')
   }
   return session
+}
+
+function getActiveSession(tabId: string): SshSession {
+  return getActiveSshSession(tabId)
 }
 
 function createWindow(): void {
@@ -99,6 +110,7 @@ function cleanupTab(tabId: string): void {
   transferManager.cancelForTab(tabId)
   sftpService.close(tabId)
   const existing = sessions.get(tabId)
+  modemManager.cancel(tabId, existing)
   if (existing) {
     existing.disconnect()
     sessions.delete(tabId)
@@ -198,39 +210,104 @@ function registerIpcHandlers(): void {
     return res.canceled ? null : res.filePaths[0] || null
   })
 
-  // SSH (zero-delay per-tab channel & non-blocking connect)
+  // Unified multi-protocol sessions: SSH / Telnet / Rlogin / Serial / RDP
   ipcMain.handle(
     'ssh:connect',
     async (_e, tabId: string, config: SessionConfig, cols: number, rows: number) => {
       cleanupTab(tabId)
       const dataChannel = `ssh:d:${tabId}`
-      const session = new SshSession(tabId, config, {
+      const protocol = config.protocol || 'ssh'
+      const session = createRemoteSession(tabId, config, {
         onData: (data) => {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send(dataChannel, data)
           }
         },
         onStatus: (status, error) => sendToRenderer('ssh:status', { tabId, status, error }),
-        onCwd: (cwd) => sendToRenderer('ssh:cwd', { tabId, cwd })
+        onCwd: (cwd) => sendToRenderer('ssh:cwd', { tabId, cwd }),
+        onTrace: (entry) => sendToRenderer('session:trace', { tabId, entry }),
+        onBell: () => sendToRenderer('session:bell', { tabId }),
+        onZmodemDetect: (direction) => sendToRenderer('modem:zmodemDetect', { tabId, direction })
       })
       sessions.set(tabId, session)
 
       try {
-        const { usedLegacyAlgorithms, latencyMs } = await session.connect(cols, rows)
-        // Never block interactive shell readiness on SFTP getHomeDir;
-        // SFTP opens lazily on demand or resolves homeDir in background.
+        const summary = await session.connect(cols, rows)
         const homeDir = config.startupPath?.trim() || '/'
-        return { ok: true, tabId, homeDir, latencyMs, usedLegacyAlgorithms }
+        return {
+          ok: true,
+          tabId,
+          protocol,
+          homeDir,
+          latencyMs: summary.latencyMs,
+          tcpLatencyMs: summary.tcpLatencyMs,
+          usedLegacyAlgorithms: summary.usedLegacyAlgorithms,
+          logFilePath: summary.logFilePath,
+          tunnels: summary.tunnels
+        }
       } catch (err) {
         cleanupTab(tabId)
         const error = err instanceof Error ? err.message : String(err)
         sendToRenderer('ssh:status', { tabId, status: 'error', error })
-        return { ok: false, tabId, error }
+        return { ok: false, tabId, protocol, error }
       }
     }
   )
 
-  ipcMain.handle('ssh:test', (_e, config: SessionConfig) => testSshConnection(config))
+  ipcMain.handle('ssh:test', (_e, config: SessionConfig) => testRemoteConnection(config))
+
+  ipcMain.handle('serial:listPorts', () => listSerialPorts())
+
+  ipcMain.handle('session:getTunnels', (_e, tabId: string) => {
+    return sessions.get(tabId)?.getTunnels() || []
+  })
+
+  ipcMain.handle('session:getTrace', (_e, tabId: string) => {
+    return sessions.get(tabId)?.getTraces() || []
+  })
+
+  ipcMain.handle('session:toggleLogging', async (_e, tabId: string, enabled?: boolean) => {
+    const session = sessions.get(tabId)
+    if (!session) return { active: false, error: '会话未连接' }
+    try {
+      return await session.toggleLogging(enabled)
+    } catch (err) {
+      return { active: false, error: err instanceof Error ? err.message : String(err) }
+    }
+  })
+
+  ipcMain.handle(
+    'modem:send',
+    async (
+      _e,
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      localPath: string,
+      blockSize?: 128 | 1024
+    ) => {
+      const session = sessions.get(tabId)
+      if (!session) return { ok: false, error: '会话未连接' }
+      return modemManager.sendFile(session, protocol, localPath, blockSize)
+    }
+  )
+
+  ipcMain.handle(
+    'modem:receive',
+    async (
+      _e,
+      tabId: string,
+      protocol: 'xmodem' | 'ymodem' | 'zmodem',
+      savePathOrDir: string
+    ) => {
+      const session = sessions.get(tabId)
+      if (!session) return { ok: false, error: '会话未连接' }
+      return modemManager.receiveFile(session, protocol, savePathOrDir)
+    }
+  )
+
+  ipcMain.handle('modem:cancel', (_e, tabId: string) => {
+    modemManager.cancel(tabId, sessions.get(tabId))
+  })
 
   ipcMain.on('ssh:write', (_e, tabId: string, data: string) => {
     sessions.get(tabId)?.write(data)
