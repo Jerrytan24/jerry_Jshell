@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JShell v0.2.0 发布｜从 Linux 服务器到交换机、防火墙，一个深色工作台全搞定</title>
+</head>
+<body style="margin:0;padding:28px 12px;background:#060911;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;">
+
+  <!-- 公众号外层主容器：全部使用内联样式，浏览器打开预览后可全选复制粘贴到公众号编辑器；配图位于 docs/images/ 目录 -->
+  <section style="max-width:680px;margin:0 auto;background:#0b101b;color:#e2e8f0;border-radius:18px;overflow:hidden;border:1px solid #1e2d45;box-shadow:0 28px 70px rgba(0,0,0,0.65);line-height:1.85;font-size:15px;letter-spacing:0.2px;">
+
+    <!-- 封面图 -->
+    <section style="background:#070b14;border-bottom:1px solid #1d3a5f;">
+      <img src="./images/v0.2/00-cover-banner.png" alt="JShell v0.2.0 全协议远程运维工作台" style="display:block;width:100%;height:auto;border:0;" />
+    </section>
+
+    <!-- 标题区 -->
+    <section style="padding:28px 26px 24px;background:linear-gradient(180deg,#0f1c36 0%,#0b101b 100%);border-bottom:1px solid #1a273d;text-align:center;">
+      <section style="display:inline-block;padding:4px 14px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#7dd3fc;font-size:11.5px;font-weight:700;letter-spacing:1.6px;margin-bottom:14px;">
+        OPEN SOURCE · ALL-IN-ONE WORKBENCH · v0.2.0
+      </section>
+
+      <h1 style="margin:0 0 14px;font-size:23px;line-height:1.46;font-weight:800;color:#ffffff;letter-spacing:0.3px;">
+        JShell v0.2.0 发布<br/>
+        从 Linux 服务器到交换机、防火墙<br/>
+        一个 <span style="color:#38bdf8;">深色工作台</span> 全搞定
+      </h1>
+
+      <p style="margin:0 auto 16px;max-width:560px;font-size:13.5px;color:#94a3b8;line-height:1.78;">
+        新增 5 大远程协议与 9 大网络/安全设备模板 · 补齐 SSH 隧道、审计日志、协议诊断与 X/Y/ZMODEM<br/>
+        继续保留 Xshell 级终端手感、双栏 SFTP 与 12 大数据库工作台
+      </p>
+
+      <section style="display:inline-block;padding:7px 16px;border-radius:10px;background:rgba(13,17,23,0.85);border:1px solid rgba(56,189,248,0.4);font-family:Consolas,'Courier New',monospace;font-size:12.5px;color:#7dd3fc;">
+        GitHub 开源：github.com/Jerrytan24/jerry_Jshell
+      </section>
+    </section>
+
+    <!-- 正文 -->
+    <section style="padding:28px 24px 36px;">
+
+      <!-- 摘要导语 -->
+      <section style="padding:18px 20px;border-radius:12px;background:linear-gradient(135deg,#111a2c 0%,#131f36 100%);border-left:4px solid #38bdf8;margin-bottom:24px;">
+        <p style="margin:0 0 10px;color:#e2e8f0;font-size:14.5px;">
+          很多运维和开发同学的电脑里，几乎都住着同一套「<strong style="color:#38bdf8;">运维四件套</strong>」：
+        </p>
+        <p style="margin:0;color:#94a3b8;font-size:13.5px;line-height:1.8;">
+          用 <strong style="color:#e2e8f0;">Xshell</strong> 连 Linux，用 <strong style="color:#e2e8f0;">Xftp</strong> 传文件，用 <strong style="color:#e2e8f0;">Navicat</strong> 查数据库，再备一个串口工具和远程桌面，时不时还要翻出 Telnet 客户端去连老交换机。窗口越开越多，思路却越切越碎。
+        </p>
+      </section>
+
+      <p style="margin:0 0 12px;color:#cbd5e1;">
+        <strong style="color:#34d399;">JShell</strong> 想做的，就是把这些高频动作收进同一个纯深色窗口。<strong style="color:#ffffff;">v0.2.0 已经发布</strong>：除了继续打磨 SSH 终端、SFTP 与数据库工作台，这一次把「网络与安全设备运维」整块补了回来。
+      </p>
+
+      <!-- 核心数据指标条 -->
+      <table style="width:100%;border-collapse:separate;border-spacing:6px;margin:18px 0 28px;">
+        <tr>
+          <td style="width:25%;text-align:center;padding:12px 4px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
+            <div style="font-size:20px;font-weight:800;color:#38bdf8;line-height:1.2;">5 大</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">远程协议</div>
+          </td>
+          <td style="width:25%;text-align:center;padding:12px 4px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
+            <div style="font-size:20px;font-weight:800;color:#34d399;line-height:1.2;">9 大</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">设备一键模板</div>
+          </td>
+          <td style="width:25%;text-align:center;padding:12px 4px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
+            <div style="font-size:20px;font-weight:800;color:#fbbf24;line-height:1.2;">3 类</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">SSH 端口隧道</div>
+          </td>
+          <td style="width:25%;text-align:center;padding:12px 4px;border-radius:10px;background:#111927;border:1px solid #1e2d45;">
+            <div style="font-size:20px;font-weight:800;color:#c084fc;line-height:1.2;">12 大</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:4px;">数据库免驱直连</div>
+          </td>
+        </tr>
+      </table>
+
+      <!-- ================= 01 ================= -->
+      <section style="margin-bottom:34px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">01</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">新版本：一个窗口，接管五类远程协议</span>
+        </section>
+
+        <p style="margin:0 0 12px;color:#cbd5e1;">
+          打开新建会话，「连接协议」一栏已经排开五张卡片：<strong style="color:#7dd3fc;">SSH、TELNET、RLOGIN、串口 Console、RDP 远程桌面</strong>。
+        </p>
+
+        <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;margin-bottom:16px;">
+          <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#38bdf8;">SSH</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">负责日常 Linux 服务器与支持 SSH 的网络设备，完整继承 SFTP、端口隧道与多跳跳板机能力。</span>
+          </p>
+          <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#fbbf24;">TELNET</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">承接仍在用明文管理的老交换机、路由器与防火墙，支持 IAC 选项协商、终端尺寸同步与登录脚本。</span>
+          </p>
+          <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#c084fc;">RLOGIN</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">面向传统 Unix 主机与专用网络设备，完整实现 RFC 1282 握手与窗口尺寸同步。</span>
+          </p>
+          <p style="margin:0 0 10px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#34d399;">串口 Console</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">原生 N-API 驱动自动枚举 COM 口，USB-RJ45 线一插即可调试交换机、AC 控制器与 BootROM；波特率、数据位、停止位、校验位、流控均可配置。</span>
+          </p>
+          <p style="margin:0;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#38bdf8;">RDP 远程桌面</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">调用 Windows 原生硬件加速的远程桌面，管理 Windows 服务器不再另装客户端。</span>
+          </p>
+        </section>
+
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          左侧主机树用 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">SSH / TEL / RLG / COM / RDP</code> 彩色徽标区分协议，双击即连。以前要装五个软件的事，现在是一套统一的会话体验。
+        </p>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/02-protocols-modal.png" alt="JShell v0.2.0 新建会话：五大协议与网络设备模板" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 1：连接协议 5 选 1 + 9 大网络/安全设备模板，选中即自动带好兼容算法、键盘模式与免分页脚本
+        </p>
+      </section>
+
+      <!-- ================= 02 ================= -->
+      <section style="margin-bottom:34px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">02</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">网络与安全设备：把「一步建连」做成模板</span>
+        </section>
+
+        <p style="margin:0 0 12px;color:#cbd5e1;">
+          连老设备最难的不是敲命令，而是<strong style="color:#ffffff;">连不上</strong>：DH Group 1/14、ssh-rsa、aes-cbc 这些旧算法默认被新客户端拒绝，输完用户名还要等半天才弹出提示符。
+        </p>
+
+        <p style="margin:0 0 12px;color:#cbd5e1;">
+          JShell v0.2.0 内置 <strong style="color:#34d399;">9 大网络与安全设备模板</strong>：思科 Cisco IOS/NX-OS、华为 VRP、新华三 H3C Comware、锐捷 RGOS、Juniper JunOS、飞塔 FortiGate、深信服 AF/AC、山石 StoneOS、Palo Alto PAN-OS。选中模板后，兼容加密套件、Backspace（Ctrl+H）、VT100 功能键、终端类型与免分页脚本（<code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">terminal length 0</code> / <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">screen-length 0 temporary</code> 等）都会自动配好，还支持登录提示符识别与 Expect/Send 登录脚本。
+        </p>
+
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          再配合 IP 直连跳过 DNS、5 分钟 DNS 缓存、IPv4 优先与内核级 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">TCP_NODELAY</code>，我们把建连目标定在 100ms 内。截图里这条 Cisco C9500 的 TELNET 会话，从 TCP 建连到自动执行 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">terminal length 0</code> 全程 <strong style="color:#34d399;">68.2ms</strong>；顶部工具栏实时显示建连耗时与按键 RTT，快慢一眼就知道。
+        </p>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/05-network-device-telnet.png" alt="JShell 网络设备 TELNET 会话与协议诊断跟踪" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 2：Cisco 核心交换机 TELNET 会话 —— 登录脚本自动完成，关键状态词实时着色，底部为毫秒级协议诊断跟踪
+        </p>
+      </section>
+
+      <!-- ================= 03 ================= -->
+      <section style="margin-bottom:34px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">03</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">会话内功：隧道、审计日志、协议诊断与关键词高亮</span>
+        </section>
+
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          连上只是开始，真正天天用的是会话里的细节：
+        </p>
+
+        <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;margin-bottom:16px;">
+          <p style="margin:0 0 12px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#38bdf8;">SSH 端口隧道</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">本地 <code style="color:#93c5fd;font-family:Consolas,monospace;">-L</code>、远程 <code style="color:#93c5fd;font-family:Consolas,monospace;">-R</code>、动态 SOCKS5 <code style="color:#93c5fd;font-family:Consolas,monospace;">-D</code> 三种规则随会话自动拉起，一条 SSH 可同时跑多条隧道。顶部「隧道」浮层实时显示每条规则与活跃连接数，例如把 <code style="color:#93c5fd;font-family:Consolas,monospace;">127.0.0.1:13306</code> 映射到内网订单库 <code style="color:#93c5fd;font-family:Consolas,monospace;">10.20.12.33:3306</code>，本机开发工具立刻可用。</span>
+          </p>
+          <p style="margin:0 0 12px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#34d399;">会话审计日志</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">点一下工具栏的日志按钮，即可录制去 ANSI、带毫秒时间戳的会话日志，保存目录与文件名模板可自定义。</span>
+          </p>
+          <p style="margin:0 0 12px;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#fbbf24;">协议诊断跟踪</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">TCP 握手、SSH KEX 协商、TELNET IAC、登录脚本触发、隧道与 Modem 事件，每一阶段都有毫秒级耗时拆解，连不上时不用再盲猜。</span>
+          </p>
+          <p style="margin:0;color:#e2e8f0;font-size:14px;">
+            <strong style="color:#c084fc;">关键词突出显示</strong><br/>
+            <span style="color:#94a3b8;font-size:13.5px;">内置「网络/安全」与「Linux 运维」两套规则，对 UP/DOWN、DENY/DROP、ERROR、IP 与接口名实时着色，且不破坏终端原生 ANSI 颜色；另有 5 套配色方案可选。</span>
+          </p>
+        </section>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/03-ssh-tunnels-modal.png" alt="JShell SSH 隧道规则配置" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 3：SSH 隧道规则 —— 本地/远程/SOCKS5 三类转发一次配好，随会话自动启动
+        </p>
+
+        <section style="margin:0 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/04-ssh-ops-terminal.png" alt="JShell SSH 终端运行态：隧道浮层、审计日志与协议诊断" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 4：SSH 会话工作台 —— 审计日志录制中、隧道活跃连接浮层与底部协议诊断抽屉同屏呈现
+        </p>
+      </section>
+
+      <!-- ================= 04 ================= -->
+      <section style="margin-bottom:34px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">04</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">X/Y/ZMODEM：给老设备留一条传文件的路</span>
+        </section>
+
+        <p style="margin:0 0 12px;color:#cbd5e1;">
+          交换机刷固件、堡垒机没开 SFTP、AC 升级包只能走 Console——这些场景里，文件传输协议比 SSH 更管用。
+        </p>
+
+        <p style="margin:0 0 14px;color:#cbd5e1;">
+          JShell 内置纯 TypeScript 编写的 <strong style="color:#7dd3fc;">XMODEM-128/1K、YMODEM 与 ZMODEM</strong> 收发引擎，会自动探测远端的 <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">rz</code>/<code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">sz</code> 请求，弹窗确认后即可收发，实时显示文件名、字节进度并支持随时取消。老设备刷机，不用再满世界找串口传输小工具。
+        </p>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/06-zmodem-transfer.png" alt="JShell X/Y/ZMODEM 文件传输" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 5：ZMODEM 发送固件包 —— 顶部进度提示 + X/Y/ZMODEM 六种收发模式一步直达
+        </p>
+      </section>
+
+      <!-- 过渡 -->
+      <section style="margin:0 0 28px;padding:14px 18px;border-radius:12px;background:linear-gradient(135deg,#0f1e33 0%,#101827 100%);border:1px dashed #2c4a72;text-align:center;">
+        <p style="margin:0;color:#93c5fd;font-size:14px;font-weight:600;">
+          以上是 v0.2.0 的新东西。如果你是第一次认识 JShell，下面这段是它的「基本盘」。
+        </p>
+      </section>
+
+      <!-- ================= 05 ================= -->
+      <section style="margin-bottom:34px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">05</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">三合一基本盘：终端、文件、数据库一个都不少</span>
+        </section>
+
+        <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;border-left:4px solid #38bdf8;margin-bottom:14px;">
+          <p style="margin:0 0 8px;color:#f8fafc;font-size:15px;font-weight:700;">① Xshell 级终端手感</p>
+          <p style="margin:0;color:#94a3b8;font-size:13.5px;line-height:1.85;">
+            WebGL2 GPU 渲染 + 内核 <code style="color:#93c5fd;font-family:Consolas,monospace;">TCP_NODELAY</code> + 交互回显 0ms 直通，实测本地回显延迟 <strong style="color:#34d399;">p50 &lt; 1ms</strong>；<code style="color:#93c5fd;font-family:Consolas,monospace;">Tab</code> 文件名补全全局防焦点逃逸；多跳跳板机、HTTP/HTTPS/SOCKS4/SOCKS5 代理、老旧设备加密算法自动回退全部保留。启动后的工作台把主机、数据库与最近连接都摆在首页，一眼进入状态。
+          </p>
+        </section>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/01-home-workbench.png" alt="JShell 工作台主页" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 6：JShell v0.2.0 工作台主页 —— 左侧按分组管理主机与数据库，协议徽标一目了然
+        </p>
+
+        <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;border-left:4px solid #34d399;margin-bottom:14px;">
+          <p style="margin:0 0 8px;color:#f8fafc;font-size:15px;font-weight:700;">② Xftp 级文件传输</p>
+          <p style="margin:0;color:#94a3b8;font-size:13.5px;line-height:1.85;">
+            同一个标签页一键切换「终端 / 分屏联动 / 双栏 SFTP」，终端历史不丢。双栏模式下，左侧 Windows 多盘符、右侧远程服务器，拖拽上传、双击文本在线编辑（<code style="color:#93c5fd;font-family:Consolas,monospace;">Ctrl+S</code> 保存）、可视化 <code style="color:#93c5fd;font-family:Consolas,monospace;">chmod</code>；独立 SFTP 通道 + 2 MiB 并发分块，后台上传大包不阻塞目录浏览，暂停/恢复/取消一应俱全。
+          </p>
+        </section>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/v0.2/07-sftp-dual-pane.png" alt="JShell 双栏 SFTP 文件传输与队列" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 7：双栏 SFTP —— 本地/远程双向管理，底部传输队列实时显示进度与速率
+        </p>
+
+        <section style="padding:16px 18px;border-radius:12px;background:#101827;border:1px solid #1e314d;border-left:4px solid #c084fc;margin-bottom:14px;">
+          <p style="margin:0 0 8px;color:#f8fafc;font-size:15px;font-weight:700;">③ Navicat 级数据库工作台</p>
+          <p style="margin:0;color:#94a3b8;font-size:13.5px;line-height:1.85;">
+            一个侧边栏覆盖 <strong style="color:#c084fc;">12 大主流、国产与云原生数据库</strong>：MySQL / MariaDB、PostgreSQL、Oracle、SQL Server、IBM DB2、Amazon Aurora、OceanBase、腾讯云 TDSQL、达梦 DM8/DM7、人大金仓 KingbaseES 与 Redis。全部纯 JS 驱动，Oracle、DB2、达梦等<strong style="color:#e2e8f0;">免装本地客户端</strong>；数据库还能直接复用已保存的 SSH 主机做隧道，内网库一键直连。对象树、表数据分页/筛选/行内编辑/批量保存、表结构 DDL、SQL 控制台与 Redis 多 DB 可视化，都在同一个深色界面里完成。
+          </p>
+        </section>
+
+        <section style="margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/04-db-navicat-crud.png" alt="JShell 数据库工作台表格 CRUD" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 18px;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 8：数据库工作台 —— 对象树、数据网格 CRUD、条件筛选与 SQL 控制台同屏
+        </p>
+
+        <section style="margin:0 0 6px;border-radius:12px;overflow:hidden;border:1px solid #243652;background:#0d1117;box-shadow:0 14px 36px rgba(0,0,0,0.45);">
+          <img src="./images/05-db-engines-modal.png" alt="JShell 12 大数据库引擎选择" style="display:block;width:100%;height:auto;border:0;" />
+        </section>
+        <p style="margin:6px 0 0;text-align:center;font-size:12px;color:#64748b;">
+          ▲ 图 9：12 大数据库引擎全家桶，全部支持一键复用 SSH 隧道
+        </p>
+      </section>
+
+      <!-- ================= 06 ================= -->
+      <section style="margin-bottom:30px;">
+        <section style="margin-bottom:14px;">
+          <span style="display:inline-block;padding:3px 10px;border-radius:6px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#ffffff;font-size:12px;font-weight:800;margin-right:8px;vertical-align:middle;">06</span>
+          <span style="font-size:18px;font-weight:800;color:#f8fafc;vertical-align:middle;">安全与更新：装上就能长期用</span>
+        </section>
+
+        <p style="margin:0 0 12px;color:#cbd5e1;">
+          所有 SSH 密码、私钥口令、数据库密码与隧道凭证均通过 Electron <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">safeStorage</code>（Windows DPAPI）加密落盘，导出 JSON 配置时自动脱敏；Windows <code style="background:#1e293b;color:#7dd3fc;padding:2px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:12.5px;">.msi</code> 安装包支持自定义安装路径，客户端启动后自动检测 GitHub Release 新版本，一键下载并拉起升级。项目基于 <strong style="color:#34d399;">MIT 协议开源</strong>，个人与团队均可免费使用。
+        </p>
+      </section>
+
+      <!-- 写在最后 -->
+      <section style="padding:20px 20px 22px;border-radius:12px;background:linear-gradient(135deg,#111a2c 0%,#0f1e33 100%);border-left:4px solid #34d399;">
+        <p style="margin:0 0 10px;color:#34d399;font-size:15px;font-weight:800;">写在最后</p>
+        <p style="margin:0 0 12px;color:#cbd5e1;font-size:14px;">
+          从 v0.1.0 到 v0.2.0，JShell 没有盲目堆按钮，而是围绕「<strong style="color:#ffffff;">干净、跟手、一体化</strong>」继续补齐真实运维现场的缺口：老设备的握手、会话里的隧道与审计、没有 SFTP 时的文件通道。
+        </p>
+        <p style="margin:0 0 16px;color:#cbd5e1;font-size:14px;">
+          如果你也厌倦了在四五个窗口之间来回切换，不妨下载 JShell 试一试。觉得好用，欢迎到 GitHub 点个 Star，或把这篇推文转给同样被「运维四件套」支配的同事。
+        </p>
+        <section style="padding:12px 14px;border-radius:10px;background:rgba(13,17,23,0.85);border:1px solid rgba(56,189,248,0.35);font-family:Consolas,'Courier New',monospace;font-size:12.5px;color:#7dd3fc;line-height:1.9;">
+          GitHub：github.com/Jerrytan24/jerry_Jshell<br/>
+          下载：前往 GitHub Releases 获取最新 JShell-0.2.0-win-x64.msi
+        </section>
+      </section>
+
+    </section>
+  </section>
+</body>
+</html>
